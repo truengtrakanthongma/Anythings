@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import {
   GEMINI_STYLE,
   GEMINI_VOICES,
+  buildTtsPrompt,
   SAMPLE_DIR,
   STYLE_SAMPLE_VOICE,
   styleSampleFile,
@@ -22,8 +23,11 @@ import {
 } from '../src/tts/voices.ts'
 
 const keys = (process.env.GEMINI_KEYS ?? '').split(/[\s,]+/).filter(Boolean)
-const model = process.env.MODEL || 'gemini-3.8-flash-tts'
+// ใส่ได้หลายโมเดลคั่นด้วย , — ถ้าโมเดลแรกหมดโควตาทุก key จะใช้โมเดลถัดไป
+const models = (process.env.MODEL || 'gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts').split(',')
+let model = models.shift()
 const force = process.argv.includes('--force')
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7) // เช่น --only=style
 const outDir = join('src', 'assets', SAMPLE_DIR)
 const API = 'https://generativelanguage.googleapis.com/v1beta'
 if (!keys.length) throw new Error('ตั้งค่า GEMINI_KEYS ก่อน')
@@ -36,11 +40,13 @@ const voiceText = (v) =>
 const STYLE_TEXT = 'วันนี้อากาศดีมาก ไปเที่ยวกันเถอะ Let’s go on an adventure!'
 
 const jobs = [
-  ...GEMINI_VOICES.map((v) => ({ file: voiceSampleFile(v.name), voice: v.name, prompt: voiceText(v) })),
+  ...GEMINI_VOICES.map((v) => ({ file: voiceSampleFile(v.name), voice: v.name, prompt: buildTtsPrompt('', voiceText(v)) })),
   ...Object.entries(GEMINI_STYLE)
     .filter(([id, style]) => id !== 'normal' && style)
-    .map(([id, style]) => ({ file: styleSampleFile(id), voice: STYLE_SAMPLE_VOICE, prompt: `${style}:\n${STYLE_TEXT}` })),
-].filter((j) => force || !existsSync(join(outDir, j.file)))
+    .map(([id, style]) => ({ file: styleSampleFile(id), voice: STYLE_SAMPLE_VOICE, prompt: buildTtsPrompt(style, STYLE_TEXT) })),
+]
+  .filter((j) => !only || j.file.startsWith(only))
+  .filter((j) => force || !existsSync(join(outDir, j.file)))
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const tmp = join(tmpdir(), `voice-samples-${process.pid}`)
@@ -53,7 +59,13 @@ console.log(`ต้องสร้าง ${jobs.length} ไฟล์ · โม�
 for (const job of jobs) {
   for (;;) {
     if (!alive.length) {
-      console.log('⛔ โควตาของวันหมดทุก key — รันใหม่พรุ่งนี้เพื่อทำต่อ')
+      if (models.length) {
+        model = models.shift()
+        alive.push(...keys)
+        console.log(`  โมเดลเดิมหมดทุก key → ใช้ ${model}`)
+        continue
+      }
+      console.log('⛔ โควตาของวันหมดทุก key ทุกโมเดล — รันใหม่พรุ่งนี้เพื่อทำต่อ')
       process.exit(1)
     }
     const key = alive[k % alive.length]
@@ -95,7 +107,7 @@ for (const job of jobs) {
     execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...input, '-af', trim, '-ac', '1', '-b:a', '48k', join(outDir, job.file)])
     used++
     k++
-    console.log(`  ✓ ${job.file} (key …${key.slice(-4)})`)
+    console.log(`  ✓ ${job.file} (${model}, key …${key.slice(-4)})`)
     await sleep(2500)
     break
   }
