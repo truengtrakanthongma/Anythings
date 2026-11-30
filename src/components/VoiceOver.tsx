@@ -14,7 +14,7 @@ import {
   type GeminiModel,
   type GeminiSettings,
 } from '../tts/gemini'
-import { encryptKey, decryptKey, useSharedKey, WrongPasswordError } from '../tts/sharedKey'
+import { decryptKey, encryptKeys, parseKeys, type SharedKey } from '../tts/sharedKey'
 import {
   buildRecording,
   downloadBlob,
@@ -59,7 +59,8 @@ interface ScriptLine {
 }
 
 interface GeminiCtx {
-  apiKey: string
+  /** key ทั้งหมดที่ใช้ได้ (ถ้าตัวแรกโควตาหมด จะใช้ตัวถัดไป) */
+  apiKeys: string[]
   model: string
   ready: boolean
 }
@@ -398,62 +399,9 @@ function RecordPanel({
 
 /* ---------- ตั้งค่า Gemini (AI Studio) ---------- */
 
-type SharedKey = ReturnType<typeof useSharedKey>
-
-/** ช่องใส่รหัสผ่านเพื่อปลดล็อก key ที่ครูฝากไว้ */
-function UnlockForm({ shared }: { shared: SharedKey }) {
-  const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  async function submit() {
-    if (!password) return
-    setBusy(true)
-    setError('')
-    try {
-      await shared.unlock(password, remember)
-    } catch (e) {
-      setError(e instanceof WrongPasswordError ? 'รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้ง' : 'ปลดล็อกไม่สำเร็จ กรุณาลองใหม่')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <form
-      className="space-y-2 rounded-lg border border-indigo-200 bg-indigo-50 p-3"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void submit()
-      }}
-    >
-      <p className="text-sm font-medium text-indigo-900">🔒 ครูเตรียม key ไว้ให้แล้ว — ใส่รหัสผ่านเพื่อใช้เสียง AI</p>
-      <div className="flex gap-2">
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="รหัสผ่านจากครู"
-          className={`${inputCls} flex-1 bg-white`}
-          autoComplete="off"
-        />
-        <button type="submit" className={`${btn} bg-indigo-600 text-white hover:bg-indigo-700`} disabled={!password || busy}>
-          {busy ? '⏳ กำลังปลดล็อก...' : '🔓 ปลดล็อก'}
-        </button>
-      </div>
-      <label className="flex items-center gap-2 text-xs text-slate-600">
-        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-        จำไว้ในเครื่องนี้ (ครั้งต่อไปไม่ต้องใส่รหัสอีก)
-      </label>
-      <ErrorBox message={error} />
-    </form>
-  )
-}
-
 /** เครื่องมือสำหรับครู: เข้ารหัส key ด้วยรหัสผ่าน เพื่อฝากไว้ในเว็บ */
 function TeacherKeyTool() {
-  const [key, setKey] = useState('')
+  const [keysText, setKeysText] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [busy, setBusy] = useState(false)
@@ -461,20 +409,29 @@ function TeacherKeyTool() {
   const [output, setOutput] = useState('')
   const [copied, setCopied] = useState(false)
   const weak = pw.length > 0 && (pw.length < 10 || /^\d+$/.test(pw))
+  const keys = keysText
+    .split(/[\s,]+/)
+    .map((k) => k.trim())
+    .filter(Boolean)
 
   async function create() {
     setError('')
     setOutput('')
-    if (pw.length < 8) return setError('รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร')
+    if (pw.length < 4) return setError('รหัสผ่านต้องยาวอย่างน้อย 4 ตัวอักษร')
     if (pw !== pw2) return setError('รหัสผ่านทั้ง 2 ช่องไม่ตรงกัน')
     setBusy(true)
     try {
-      const models = await fetchTtsModels(key.trim())
-      if (models.length === 0) throw new Error('key นี้ยังไม่มีโมเดลสร้างเสียง (TTS) ให้ใช้งาน')
-      const file = await encryptKey(key.trim(), pw)
-      if ((await decryptKey(file, pw)) !== key.trim()) throw new Error('ตรวจสอบการเข้ารหัสไม่ผ่าน กรุณาลองใหม่')
+      for (const [i, k] of keys.entries()) {
+        const models = await fetchTtsModels(k).catch((e: Error) => {
+          throw new Error(`key ตัวที่ ${i + 1}: ${e.message}`)
+        })
+        if (models.length === 0) throw new Error(`key ตัวที่ ${i + 1} ยังไม่มีโมเดลสร้างเสียง (TTS) ให้ใช้งาน`)
+      }
+      const file = await encryptKeys(keys, pw)
+      if (parseKeys(await decryptKey(file, pw)).join('\n') !== keys.join('\n'))
+        throw new Error('ตรวจสอบการเข้ารหัสไม่ผ่าน กรุณาลองใหม่')
       setOutput(JSON.stringify(file))
-      setKey('')
+      setKeysText('')
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -497,24 +454,28 @@ function TeacherKeyTool() {
       <summary className="cursor-pointer font-medium text-slate-700">👩‍🏫 สำหรับครู: ฝาก key ไว้ในเว็บ (ล็อกด้วยรหัสผ่าน)</summary>
       <div className="mt-3 space-y-2">
         <p className="text-xs text-slate-500">
-          key จะถูกเข้ารหัสในเบราว์เซอร์เครื่องนี้ ไม่ถูกส่งไปที่ไหน — เว็บจะเก็บเฉพาะข้อความที่ล็อกแล้ว คนที่ไม่รู้รหัสผ่านเปิดดูโค้ดก็เอา key
-          ไปใช้ไม่ได้
+          key จะถูกเข้ารหัสในเบราว์เซอร์เครื่องนี้ ไม่ถูกส่งไปที่ไหน — เว็บจะเก็บเฉพาะข้อความที่ล็อกแล้ว และทุกคนต้องใส่รหัสผ่านนี้ก่อนเข้าเว็บ
+          คนที่ไม่รู้รหัสผ่านเปิดดูโค้ดก็เอา key ไปใช้ไม่ได้
         </p>
-        <input
-          type="password"
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-          placeholder="1) วาง API key ใหม่จาก AI Studio"
-          className={`${inputCls} font-mono`}
+        <textarea
+          value={keysText}
+          onChange={(e) => setKeysText(e.target.value)}
+          placeholder={'1) วาง API key จาก AI Studio (ใส่ได้หลายตัว บรรทัดละ 1 key)'}
+          className={`${inputCls} h-24 font-mono text-xs`}
           autoComplete="off"
           spellCheck={false}
         />
+        {keys.length > 1 && (
+          <p className="text-xs text-slate-500">
+            {keys.length} key — ถ้า key แรกโควตาหมด โปรแกรมจะสลับไปใช้ตัวถัดไปให้อัตโนมัติ
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <input
             type="password"
             value={pw}
             onChange={(e) => setPw(e.target.value)}
-            placeholder="2) ตั้งรหัสผ่านสำหรับนักเรียน"
+            placeholder="2) ตั้งรหัสผ่านเข้าเว็บ"
             className={inputCls}
             autoComplete="new-password"
           />
@@ -535,7 +496,7 @@ function TeacherKeyTool() {
         <button
           className={`${btn} bg-indigo-600 text-white hover:bg-indigo-700`}
           onClick={() => void create()}
-          disabled={!key.trim() || !pw || busy}
+          disabled={keys.length === 0 || !pw || busy}
         >
           {busy ? '⏳ กำลังตรวจ key และเข้ารหัส...' : '🔐 ตรวจ key และเข้ารหัส'}
         </button>
@@ -590,8 +551,7 @@ function GeminiSetup({
   reload: () => void
 }) {
   const [show, setShow] = useState(false)
-  const usage = useGeminiUsage(model)
-  const locked = usingShared && !shared.unlockedKey
+  const usage = useGeminiUsage(model, usingShared ? shared.unlockedKeys : [])
   return (
     <div className={`${card} space-y-3`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -602,20 +562,17 @@ function GeminiSetup({
         {status === 'loading' && <span className="text-xs text-slate-500">กำลังตรวจสอบ API key...</span>}
       </div>
 
-      {locked ? (
-        <UnlockForm shared={shared} />
-      ) : usingShared ? (
+      {usingShared ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 text-sm">
-          <span className="text-slate-700">🔓 ใช้ key ที่ครูเตรียมไว้ (ปลดล็อกแล้ว)</span>
+          <span className="text-slate-700">
+            🔓 ใช้ key ที่ครูเตรียมไว้{shared.unlockedKeys.length > 1 && ` (${shared.unlockedKeys.length} key)`}
+          </span>
           <div className="flex gap-2">
             {status === 'error' && (
               <button className={`${btn} bg-indigo-50 text-indigo-700 hover:bg-indigo-100`} onClick={reload}>
                 ลองใหม่
               </button>
             )}
-            <button className={`${btn} bg-slate-200 text-slate-700 hover:bg-slate-300`} onClick={shared.lock}>
-              🔒 ล็อก
-            </button>
           </div>
         </div>
       ) : (
@@ -639,10 +596,10 @@ function GeminiSetup({
           )}
         </div>
       )}
-      {!locked && <ErrorBox message={status === 'error' ? error : ''} />}
+      <ErrorBox message={status === 'error' ? error : ''} />
       {shared.file && (
         <button className="text-xs text-indigo-600 hover:underline" onClick={() => setUseOwnKey(usingShared)}>
-          {usingShared ? 'ใช้ API key ของตัวเองแทน' : '← กลับไปใช้ key ที่ครูเตรียมไว้ (ใส่รหัสผ่าน)'}
+          {usingShared ? 'ใช้ API key ของตัวเองแทน' : '← กลับไปใช้ key ที่ครูเตรียมไว้'}
         </button>
       )}
 
@@ -671,6 +628,12 @@ function GeminiSetup({
             <p>
               📊 วันนี้ใช้เสียง AI ไปแล้ว <b className="text-base">{usage.count}</b> ครั้ง · โควตารีเซ็ตเวลา{' '}
               {usage.resetAt} น.
+              {usage.keysTotal > 1 && (
+                <>
+                  {' '}
+                  · 🔑 key ที่ยังมีโควตา <b>{usage.keysLeft}</b>/{usage.keysTotal}
+                </>
+              )}
             </p>
           )}
           <p className="mt-1 text-xs opacity-70">
@@ -939,7 +902,7 @@ function SingleMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
     setAiBusy(true)
     setAiError('')
     try {
-      const pcm = await geminiSpeak(gemini.apiKey, gemini.model, state.text, geminiSettingsOf(state), setWait)
+      const pcm = await geminiSpeak(gemini.apiKeys, gemini.model, state.text, geminiSettingsOf(state), setWait)
       setAiResult(fromPcm(pcm, new Map()), signature)
     } catch (e) {
       setAiError((e as Error).message)
@@ -1121,7 +1084,7 @@ function ScriptMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
 
   async function aiLine(line: ScriptLine) {
     if (line.pauseMs !== undefined) return silenceFloat(line.pauseMs)
-    return geminiSpeak(gemini.apiKey, gemini.model, line.text, geminiSettingsOf(line.character!), setWait)
+    return geminiSpeak(gemini.apiKeys, gemini.model, line.text, geminiSettingsOf(line.character!), setWait)
   }
 
   async function generateAll() {
@@ -1177,7 +1140,7 @@ function ScriptMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
     }
     setAiError('')
     try {
-      preview.play(toWav(await geminiSpeak(gemini.apiKey, gemini.model, sample, geminiSettingsOf(c), setWait)))
+      preview.play(toWav(await geminiSpeak(gemini.apiKeys, gemini.model, sample, geminiSettingsOf(c), setWait)))
     } catch (e) {
       setAiError((e as Error).message)
     }
@@ -1421,19 +1384,21 @@ function ScriptMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
 
 /* ---------- หน้าหลัก ---------- */
 
-export function VoiceOver() {
+export function VoiceOver({ shared }: { shared: SharedKey }) {
   const voices = useVoices()
   const [mode, setMode] = useLocalStorage<'single' | 'script'>('tts-mode', 'single')
   const [engine, setEngine] = useLocalStorage<Engine>('tts-engine', 'browser')
   const [apiKey, setApiKey] = useLocalStorage('tts-gemini-key', '')
   const [useOwnKey, setUseOwnKey] = useLocalStorage('tts-gemini-use-own-key', false)
-  const shared = useSharedKey()
-  const usingShared = !!shared.file && !useOwnKey
-  const effectiveKey = usingShared ? shared.unlockedKey : apiKey
+  const usingShared = shared.unlocked && !useOwnKey
+  const effectiveKeys = useMemo(
+    () => (usingShared ? shared.unlockedKeys : apiKey ? [apiKey] : []),
+    [usingShared, shared.unlockedKeys, apiKey],
+  )
   const [modelPref, setModelPref] = useLocalStorage('tts-gemini-model', '')
-  const g = useGeminiModels(effectiveKey, engine === 'gemini')
+  const g = useGeminiModels(effectiveKeys, engine === 'gemini')
   const model = g.models.some((m) => m.id === modelPref) ? modelPref : (g.models[0]?.id ?? '')
-  const gemini: GeminiCtx = { apiKey: effectiveKey, model, ready: g.status === 'ok' && !!model }
+  const gemini: GeminiCtx = { apiKeys: effectiveKeys, model, ready: g.status === 'ok' && !!model }
   const hasThai = voices.some((v) => v.lang.toLowerCase().startsWith('th'))
 
   return (
