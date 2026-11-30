@@ -13,6 +13,8 @@ export const GEMINI_RATE = 24000
 export class GeminiError extends Error {}
 /** โควตารายวันหมด */
 export class DailyQuotaError extends GeminiError {}
+/** key ใช้ไม่ได้ (ผิด/ถูกลบ) */
+export class InvalidKeyError extends GeminiError {}
 
 /* ---------- ตัวนับการใช้งาน (นับเฉพาะเครื่องนี้) ---------- */
 
@@ -25,7 +27,11 @@ interface Usage {
   day: string
   counts: Record<string, number>
   exhausted: Record<string, boolean>
+  /** key ที่โควตาของวันหมดแล้ว แยกตามโมเดล (เก็บแค่ท้าย key ไม่เก็บ key เต็ม) */
+  exhaustedKeys: Record<string, boolean>
 }
+
+const keyTag = (model: string, key: string) => `${model}|${key.slice(-6)}`
 
 export function quotaDay(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: QUOTA_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
@@ -52,7 +58,7 @@ export function formatResetTime(now = new Date()) {
 }
 
 function readUsage(): Usage {
-  const empty = { day: quotaDay(), counts: {}, exhausted: {} }
+  const empty: Usage = { day: quotaDay(), counts: {}, exhausted: {}, exhaustedKeys: {} }
   try {
     const u = JSON.parse(localStorage.getItem(USAGE_KEY) ?? 'null') as Partial<Usage> | null
     if (u && u.day === empty.day) return { ...empty, ...u }
@@ -74,7 +80,7 @@ function updateUsage(fn: (u: Usage) => void) {
 }
 
 /** จำนวนครั้งที่ใช้เสียง AI วันนี้ (ของโมเดลที่เลือก, เฉพาะเครื่องนี้) */
-export function useGeminiUsage(model: string) {
+export function useGeminiUsage(model: string, keys: string[] = []) {
   const [usage, setUsage] = useState(readUsage)
   useEffect(() => {
     const update = () => setUsage(readUsage())
@@ -87,7 +93,14 @@ export function useGeminiUsage(model: string) {
       window.clearInterval(id)
     }
   }, [])
-  return { count: usage.counts[model] ?? 0, exhausted: !!usage.exhausted[model], resetAt: formatResetTime() }
+  const keysLeft = keys.filter((k) => !usage.exhaustedKeys[keyTag(model, k)]).length
+  return {
+    count: usage.counts[model] ?? 0,
+    exhausted: !!usage.exhausted[model],
+    keysTotal: keys.length,
+    keysLeft,
+    resetAt: formatResetTime(),
+  }
 }
 
 /** เสียงสำเร็จรูปของ Gemini (ชื่อ — ลักษณะเสียง) */
@@ -181,8 +194,8 @@ function explain(status: number, body: ApiErrorBody | null): GeminiError {
   const err = body?.error
   const msg = err?.message ?? ''
   const reason = err?.details?.find((d) => d.reason)?.reason ?? ''
-  if (reason === 'API_KEY_INVALID' || /api key not valid/i.test(msg))
-    return new GeminiError('API key ไม่ถูกต้อง — คัดลอกใหม่จาก aistudio.google.com/apikey')
+  if (reason === 'API_KEY_INVALID' || /api key not valid|api key expired/i.test(msg))
+    return new InvalidKeyError('API key ไม่ถูกต้อง — คัดลอกใหม่จาก aistudio.google.com/apikey')
   if (status === 429) {
     const perDay = err?.details?.some((d) => d.violations?.some((v) => /day/i.test(v.quotaId ?? '')))
     if (perDay)
@@ -271,6 +284,53 @@ const cache = new Map<string, Promise<Float32Array>>()
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
 
 async function synthesizeChunk(
+  keys: string[],
+  model: string,
+  text: string,
+  s: GeminiSettings,
+  onWait?: (sec: number) => void,
+): Promise<Float32Array> {
+  // ลอง key ที่ยังมีโควตาก่อน แล้วค่อยลองตัวที่เคยหมด (เผื่อสถานะเก่า)
+  const usage = readUsage()
+  const order = [
+    ...keys.filter((k) => !usage.exhaustedKeys[keyTag(model, k)]),
+    ...keys.filter((k) => usage.exhaustedKeys[keyTag(model, k)]),
+  ]
+  let lastError: unknown = new InvalidKeyError('ยังไม่มี API key')
+  for (const key of order) {
+    try {
+      const pcm = await synthesizeWithKey(key, model, text, s, onWait)
+      updateUsage((u) => {
+        u.counts[model] = (u.counts[model] ?? 0) + 1
+        delete u.exhausted[model]
+        delete u.exhaustedKeys[keyTag(model, key)]
+      })
+      return pcm
+    } catch (e) {
+      lastError = e
+      if (e instanceof DailyQuotaError) {
+        updateUsage((u) => {
+          u.exhaustedKeys[keyTag(model, key)] = true
+        })
+        continue // ลอง key ถัดไป
+      }
+      if (e instanceof InvalidKeyError && keys.length > 1) continue
+      throw e
+    }
+  }
+  if (lastError instanceof DailyQuotaError) {
+    updateUsage((u) => {
+      u.exhausted[model] = true
+    })
+    if (keys.length > 1)
+      throw new DailyQuotaError(
+        `โควตาฟรีของวันนี้หมดแล้ว (ครบทั้ง ${keys.length} key) — ใช้ได้อีกครั้งเวลา ${formatResetTime()} น. ระหว่างนี้สลับไปใช้ "เสียงเบราว์เซอร์" (ฟรีไม่จำกัด) ได้`,
+      )
+  }
+  throw lastError
+}
+
+async function synthesizeWithKey(
   key: string,
   model: string,
   text: string,
@@ -293,10 +353,6 @@ async function synthesizeChunk(
     const audio = parts.map((p) => p.inlineData).filter((d) => d?.data)
     if (audio.length === 0) throw new GeminiError('AI ไม่ได้ส่งเสียงกลับมา — ลองปรับข้อความหรือคำอธิบายสไตล์ใหม่')
     const pcms = audio.map((d) => decodeAudio(base64ToBytes(d!.data!), d!.mimeType ?? ''))
-    updateUsage((u) => {
-      u.counts[model] = (u.counts[model] ?? 0) + 1
-      delete u.exhausted[model]
-    })
     return concatFloat(pcms)
   }
 
@@ -305,10 +361,6 @@ async function synthesizeChunk(
     try {
       return await request()
     } catch (e) {
-      if (e instanceof DailyQuotaError)
-        updateUsage((u) => {
-          u.exhausted[model] = true
-        })
       if (!(e instanceof RetryableError) || attempt >= 3 || e.retryAfterSec > 70) throw e
       onWait?.(e.retryAfterSec)
       await sleep(e.retryAfterSec * 1000 + 500)
@@ -330,7 +382,7 @@ export function pendingRequests(model: string, text: string, s: GeminiSettings) 
 
 /** สร้างเสียงจากข้อความ (ข้อความซ้ำจะใช้ผลเดิม ไม่เปลืองโควตา) */
 export async function geminiSpeak(
-  key: string,
+  keys: string[],
   model: string,
   text: string,
   s: GeminiSettings,
@@ -342,7 +394,7 @@ export async function geminiSpeak(
     const id = chunkId(model, chunk, s)
     let p = cache.get(id)
     if (!p) {
-      p = synthesizeChunk(key, model, chunk, s, onWait)
+      p = synthesizeChunk(keys, model, chunk, s, onWait)
       cache.set(id, p)
       p.catch(() => cache.delete(id))
     }
@@ -369,8 +421,23 @@ export function toWav(pcm: Float32Array) {
   return encodeWav(pcm, GEMINI_RATE)
 }
 
+/** ใช้ key ตัวแรกที่ใช้งานได้เพื่อโหลดรายชื่อโมเดล */
+async function firstWorkingModels(keys: string[]) {
+  let lastError: unknown
+  for (const k of keys) {
+    try {
+      return await fetchTtsModels(k)
+    } catch (e) {
+      lastError = e
+    }
+  }
+  throw lastError
+}
+
 /** ตรวจสอบ key และโหลดรายชื่อโมเดล */
-export function useGeminiModels(key: string, enabled: boolean) {
+export function useGeminiModels(keys: string[], enabled: boolean) {
+  const valid = keys.map((k) => k.trim()).filter((k) => k.length >= 20)
+  const key = valid.join('\n')
   const [state, setState] = useState<{
     key: string
     status: 'idle' | 'loading' | 'ok' | 'error'
@@ -380,12 +447,12 @@ export function useGeminiModels(key: string, enabled: boolean) {
   const [token, setToken] = useState(0)
 
   useEffect(() => {
-    const k = key.trim()
-    if (!enabled || k.length < 20) return
+    const k = key
+    if (!enabled || !k) return
     let cancelled = false
     const timer = window.setTimeout(() => {
       setState((s) => ({ ...s, key: k, status: 'loading', error: '' }))
-      fetchTtsModels(k)
+      firstWorkingModels(k.split('\n'))
         .then((models) => {
           if (cancelled) return
           if (models.length === 0)
@@ -400,7 +467,7 @@ export function useGeminiModels(key: string, enabled: boolean) {
     }
   }, [key, enabled, token])
 
-  const current = state.key === key.trim() && key.trim().length >= 20
+  const current = state.key === key && key !== ''
   return {
     models: current ? state.models : [],
     status: current ? state.status : ('idle' as const),
