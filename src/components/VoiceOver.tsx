@@ -13,6 +13,8 @@ import {
   type GeminiModel,
   type GeminiSettings,
 } from '../tts/gemini'
+import { styleSampleUrl, toggleSample, usePlayingSample, voiceSampleUrl } from '../tts/samples'
+import { STYLE_SAMPLE_VOICE } from '../tts/voices'
 import { QuotaPanel } from './QuotaPanel'
 import {
   buildRecording,
@@ -145,6 +147,13 @@ function lineFilename(line: ScriptLine) {
 function formatTime(sec: number) {
   const s = Math.floor(sec)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+/** ไฟล์ตัวอย่างของรูปแบบเสียงที่เลือกอยู่ ("ปกติ" ใช้ตัวอย่างเสียง Kore) */
+function styleSampleOf(s: VoiceSettings) {
+  const id = findPreset(s.rate, s.pitch, s.volume)?.id
+  if (!id) return undefined
+  return id === 'normal' ? voiceSampleUrl(STYLE_SAMPLE_VOICE) : styleSampleUrl(id)
 }
 
 function geminiSettingsOf(s: VoiceSettings & { geminiVoice?: string; styleNote?: string }): GeminiSettings {
@@ -455,6 +464,8 @@ function AiPanel({
         <QuotaPanel quota={q.quota} model={model} updatedAt={q.updatedAt} error={q.error} onRefresh={() => void q.refresh()} />
       )}
 
+      <VoiceGallery />
+
       <p className="text-xs text-slate-500">
         ไม่ต้องใช้ API key · ทุกครั้งที่สร้างเสียง AI ระบบจะบันทึก ชื่อผู้ใช้ จำนวนตัวอักษร และโมเดลที่ใช้ ไว้ให้ครูดู ·
         ถ้าโควตาหมด ใช้ "🔈 เสียงเบราว์เซอร์" (ฟรีไม่จำกัด) แทนได้
@@ -493,19 +504,106 @@ function BrowserVoiceSelect({
   )
 }
 
-function GeminiVoiceSelect({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+/** ปุ่มฟังตัวอย่างเสียงที่อัดไว้ล่วงหน้า (ฟรี ไม่ใช้โควตา) */
+function SampleButton({ url, label }: { url?: string; label?: string }) {
+  const playing = usePlayingSample() === url && !!url
   return (
-    <select className={selectCls} value={value || 'Kore'} onChange={(e) => onChange(e.target.value)}>
-      {(['ญ', 'ช'] as const).map((g) => (
-        <optgroup key={g} label={g === 'ญ' ? 'เสียงผู้หญิง' : 'เสียงผู้ชาย'}>
-          {GEMINI_VOICES.filter((v) => v.gender === g).map((v) => (
-            <option key={v.name} value={v.name}>
-              {v.name} — {v.desc}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
+    <button
+      type="button"
+      onClick={() => url && toggleSample(url)}
+      disabled={!url}
+      title={url ? 'ฟังตัวอย่าง (ฟรี ไม่ใช้โควตา)' : 'ยังไม่มีไฟล์ตัวอย่างของแบบนี้'}
+      aria-label={label ? undefined : playing ? 'หยุดตัวอย่าง' : 'ฟังตัวอย่าง'}
+      className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+        playing ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+      }`}
+    >
+      {playing ? '■' : '▶'}
+      {label && ` ${label}`}
+    </button>
+  )
+}
+
+function GeminiVoiceSelect({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  const voice = value || 'Kore'
+  return (
+    <div className="flex min-w-0 gap-2">
+      <select className={selectCls} value={voice} onChange={(e) => onChange(e.target.value)}>
+        {(['ญ', 'ช'] as const).map((g) => (
+          <optgroup key={g} label={g === 'ญ' ? 'เสียงผู้หญิง' : 'เสียงผู้ชาย'}>
+            {GEMINI_VOICES.filter((v) => v.gender === g).map((v) => (
+              <option key={v.name} value={v.name}>
+                {v.name} — {v.desc}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      <SampleButton url={voiceSampleUrl(voice)} />
+    </div>
+  )
+}
+
+/** แกลเลอรีตัวอย่างเสียง AI ทุกแบบ — อัดไว้ล่วงหน้า ฟังได้ไม่จำกัดโดยไม่ใช้โควตา */
+function VoiceGallery() {
+  const playing = usePlayingSample()
+  const chip = (on: boolean) =>
+    `flex items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+      on ? 'border-indigo-500 bg-indigo-100' : 'border-slate-200 bg-white hover:bg-slate-50'
+    }`
+  return (
+    <details className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3 text-sm">
+      <summary className="cursor-pointer font-medium text-indigo-900">🎧 ฟังตัวอย่างเสียง AI ทั้งหมด — ฟรี ไม่ใช้โควตา</summary>
+      <div className="mt-3 space-y-3">
+        {(['ญ', 'ช'] as const).map((g) => (
+          <div key={g}>
+            <p className="mb-1 text-xs font-medium text-slate-500">{g === 'ญ' ? '👩 เสียงผู้หญิง' : '👨 เสียงผู้ชาย'}</p>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5">
+              {GEMINI_VOICES.filter((v) => v.gender === g).map((v) => {
+                const url = voiceSampleUrl(v.name)
+                const on = !!url && playing === url
+                return (
+                  <button key={v.name} type="button" onClick={() => url && toggleSample(url)} disabled={!url} className={chip(on)}>
+                    <span className="text-indigo-600">{on ? '■' : '▶'}</span>
+                    <span className="min-w-0">
+                      <span className="block font-medium text-slate-700">{v.name}</span>
+                      <span className="block truncate text-xs text-slate-500">{v.desc}</span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+        <div>
+          <p className="mb-1 text-xs font-medium text-slate-500">🎭 รูปแบบเสียง (ตัวอย่างด้วยเสียง {STYLE_SAMPLE_VOICE})</p>
+          <div className="flex flex-wrap gap-1.5">
+            {STYLE_PRESETS.map((p) => {
+              const url = p.id === 'normal' ? voiceSampleUrl(STYLE_SAMPLE_VOICE) : styleSampleUrl(p.id)
+              const on = !!url && playing === url
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => url && toggleSample(url)}
+                  disabled={!url}
+                  title={url ? p.hint : 'ยังไม่มีตัวอย่างของแบบนี้'}
+                  className={chip(on)}
+                >
+                  <span className="text-indigo-600">{on ? '■' : '▶'}</span>
+                  <span className="text-slate-700">
+                    {p.icon} {p.label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <p className="text-xs text-slate-500">
+          ตัวอย่างอัดไว้ล่วงหน้า ฟังกี่ครั้งก็ไม่ใช้โควตา · ชอบเสียงไหน เลือกได้ในช่อง "เสียงผู้พากย์" (มีปุ่ม ▶ ฟังซ้ำได้ตรงนั้นด้วย)
+        </p>
+      </div>
+    </details>
   )
 }
 
@@ -770,6 +868,12 @@ function SingleMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
         <div className="space-y-2">
           <h3 className="font-semibold text-slate-700">รูปแบบเสียง</h3>
           <StylePicker settings={state} onChange={update} />
+          {isAi && (
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <SampleButton url={styleSampleOf(state)} label="ฟังตัวอย่างรูปแบบนี้" />
+              <span>ฟรี ไม่ใช้โควตา (ตัวอย่างด้วยเสียง {STYLE_SAMPLE_VOICE})</span>
+            </div>
+          )}
           {isAi && <StyleNoteInput value={state.styleNote ?? ''} onChange={(styleNote) => update({ styleNote })} />}
         </div>
       </div>
@@ -915,18 +1019,15 @@ function ScriptMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
     }
   }
 
-  async function testCharacter(c: Character) {
-    const sample = /[฀-๿]/.test(c.name) ? `สวัสดี ฉันชื่อ${c.name}` : `Hello, my name is ${c.name}.`
-    if (!isAi) {
-      player.play(buildSegments(sample, c, voices, -1))
+  function testCharacter(c: Character) {
+    if (isAi) {
+      // ใช้ตัวอย่างที่อัดไว้ล่วงหน้า — ฟรี ไม่ใช้โควตา
+      const url = voiceSampleUrl(c.geminiVoice || 'Kore')
+      if (url) toggleSample(url)
       return
     }
-    setAiError('')
-    try {
-      preview.play(toWav(await geminiSpeak(gemini.token, gemini.model, sample, geminiSettingsOf(c), setWait)))
-    } catch (e) {
-      setAiError((e as Error).message)
-    }
+    const sample = /[฀-๿]/.test(c.name) ? `สวัสดี ฉันชื่อ${c.name}` : `Hello, my name is ${c.name}.`
+    player.play(buildSegments(sample, c, voices, -1))
   }
 
   function downloadLine(line: ScriptLine) {
@@ -961,8 +1062,9 @@ function ScriptMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
               />
               <button
                 className="shrink-0 rounded-lg bg-slate-100 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-200 disabled:opacity-40"
-                onClick={() => void testCharacter(c)}
-                disabled={busy || (isAi && !gemini.ready)}
+                onClick={() => testCharacter(c)}
+                disabled={busy}
+                title={isAi ? 'ฟังตัวอย่างเสียงนี้ (ฟรี ไม่ใช้โควตา)' : undefined}
               >
                 🔊 ทดสอบ
               </button>
@@ -989,7 +1091,10 @@ function ScriptMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
                   voices={voices}
                 />
               )}
-              <StylePicker compact settings={c} onChange={(s) => updateCharacter(c.id, s)} />
+              <div className="flex min-w-0 gap-2">
+                <StylePicker compact settings={c} onChange={(s) => updateCharacter(c.id, s)} />
+                {isAi && <SampleButton url={styleSampleOf(c)} />}
+              </div>
             </div>
             {isAi ? (
               <StyleNoteInput value={c.styleNote ?? ''} onChange={(styleNote) => updateCharacter(c.id, { styleNote })} />

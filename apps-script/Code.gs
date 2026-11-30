@@ -26,8 +26,11 @@ const LOG_SHEET = 'AI_Log'
 /** Google รีเซ็ตโควตารายวันตอนเที่ยงคืนเวลาแปซิฟิก */
 const QUOTA_TZ = 'America/Los_Angeles'
 const SESSION_HOURS = 12
-/** ลิมิตต่อวันต่อ key ต่อโมเดลที่ใช้คำนวณเปอร์เซ็นต์ (ค่าประมาณ — ครูแก้ในแดชบอร์ดได้ และระบบจะปรับเองเมื่อเจอโควตาหมดจริง) */
-const DEFAULT_DAILY_LIMIT = 100
+/**
+ * ลิมิตต่อวันต่อ key ต่อโมเดลที่ใช้คำนวณเปอร์เซ็นต์ — ค่าประมาณจากการใช้งานจริงของ key ฟรี (หมดที่ราว 15 ครั้ง/วัน)
+ * ครูแก้ในแดชบอร์ดได้ และระบบจะปรับเองเมื่อเจอโควตาหมดจริง
+ */
+const DEFAULT_DAILY_LIMIT = 15
 const MAX_TEXT = 2500
 const MAX_STYLE = 300
 const LOGIN_MAX_FAILS = 5
