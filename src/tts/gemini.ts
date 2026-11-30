@@ -1,157 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { BackendError, QUOTA_EVENT, callBackend, type QuotaSummary } from '../api/backend'
 import { encodeWav } from './recorder'
 import { splitText } from './speech'
+import { GEMINI_STYLE } from './voices'
+
+export { GEMINI_STYLE, GEMINI_VOICES } from './voices'
 
 /**
- * เสียง AI ของ Gemini (Google AI Studio) — ใช้ API key ฟรีจาก aistudio.google.com
- * ส่งข้อความ (พร้อมคำสั่งสไตล์การพูด) แล้วได้เสียง PCM กลับมาเป็นไฟล์โดยตรง
+ * เสียง AI ของ Gemini — สร้างผ่านระบบหลังบ้านของโรงเรียน (Google Apps Script)
+ * API key อยู่ฝั่งหลังบ้านเท่านั้น เว็บส่งแค่ข้อความ + สไตล์ + token ของผู้ที่เข้าสู่ระบบ
  */
 
-const API = 'https://generativelanguage.googleapis.com/v1beta'
 export const GEMINI_RATE = 24000
 
 export class GeminiError extends Error {}
-/** โควตารายวันหมด */
+/** โควตารายวันหมด (ครบทุก key) */
 export class DailyQuotaError extends GeminiError {}
-/** key ใช้ไม่ได้ (ผิด/ถูกลบ) */
-export class InvalidKeyError extends GeminiError {}
-
-/* ---------- ตัวนับการใช้งาน (นับเฉพาะเครื่องนี้) ---------- */
-
-const USAGE_KEY = 'tts-gemini-usage'
-const USAGE_EVENT = 'tts-gemini-usage-changed'
-/** Google รีเซ็ตโควตารายวันตอนเที่ยงคืนเวลาแปซิฟิก */
-const QUOTA_TZ = 'America/Los_Angeles'
-
-interface Usage {
-  day: string
-  counts: Record<string, number>
-  exhausted: Record<string, boolean>
-  /** key ที่โควตาของวันหมดแล้ว แยกตามโมเดล (เก็บแค่ท้าย key ไม่เก็บ key เต็ม) */
-  exhaustedKeys: Record<string, boolean>
-}
-
-const keyTag = (model: string, key: string) => `${model}|${key.slice(-6)}`
-
-export function quotaDay(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: QUOTA_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
-    now,
-  )
-}
-
-/** เวลาที่โควตารายวันจะรีเซ็ตครั้งถัดไป */
-export function nextQuotaReset(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: QUOTA_TZ,
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-    hourCycle: 'h23',
-  }).formatToParts(now)
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0)
-  const elapsed = get('hour') * 3600 + get('minute') * 60 + get('second')
-  return new Date(now.getTime() + (86400 - elapsed) * 1000)
-}
-
-export function formatResetTime(now = new Date()) {
-  return nextQuotaReset(now).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
-}
-
-function readUsage(): Usage {
-  const empty: Usage = { day: quotaDay(), counts: {}, exhausted: {}, exhaustedKeys: {} }
-  try {
-    const u = JSON.parse(localStorage.getItem(USAGE_KEY) ?? 'null') as Partial<Usage> | null
-    if (u && u.day === empty.day) return { ...empty, ...u }
-  } catch {
-    // อ่าน localStorage ไม่ได้ → เริ่มนับใหม่
-  }
-  return empty
-}
-
-function updateUsage(fn: (u: Usage) => void) {
-  const u = readUsage()
-  fn(u)
-  try {
-    localStorage.setItem(USAGE_KEY, JSON.stringify(u))
-  } catch {
-    // ไม่เป็นไร ตัวนับเป็นแค่ข้อมูลช่วยดู
-  }
-  window.dispatchEvent(new Event(USAGE_EVENT))
-}
-
-/** จำนวนครั้งที่ใช้เสียง AI วันนี้ (ของโมเดลที่เลือก, เฉพาะเครื่องนี้) */
-export function useGeminiUsage(model: string, keys: string[] = []) {
-  const [usage, setUsage] = useState(readUsage)
-  useEffect(() => {
-    const update = () => setUsage(readUsage())
-    window.addEventListener(USAGE_EVENT, update)
-    window.addEventListener('storage', update) // อัปเดตเมื่อใช้งานจากแท็บอื่น
-    const id = window.setInterval(update, 60_000) // เผื่อข้ามเวลารีเซ็ต
-    return () => {
-      window.removeEventListener(USAGE_EVENT, update)
-      window.removeEventListener('storage', update)
-      window.clearInterval(id)
-    }
-  }, [])
-  const keysLeft = keys.filter((k) => !usage.exhaustedKeys[keyTag(model, k)]).length
-  return {
-    count: usage.counts[model] ?? 0,
-    exhausted: !!usage.exhausted[model],
-    keysTotal: keys.length,
-    keysLeft,
-    resetAt: formatResetTime(),
-  }
-}
-
-/** เสียงสำเร็จรูปของ Gemini (ชื่อ — ลักษณะเสียง) */
-export const GEMINI_VOICES: { name: string; desc: string; gender: 'ญ' | 'ช' }[] = [
-  { name: 'Kore', desc: 'หนักแน่น มั่นใจ', gender: 'ญ' },
-  { name: 'Zephyr', desc: 'สดใส', gender: 'ญ' },
-  { name: 'Leda', desc: 'อ่อนเยาว์', gender: 'ญ' },
-  { name: 'Aoede', desc: 'สบาย ๆ โปร่ง', gender: 'ญ' },
-  { name: 'Callirrhoe', desc: 'ผ่อนคลาย', gender: 'ญ' },
-  { name: 'Autonoe', desc: 'สดใส', gender: 'ญ' },
-  { name: 'Despina', desc: 'นุ่มนวล', gender: 'ญ' },
-  { name: 'Erinome', desc: 'ชัดเจน', gender: 'ญ' },
-  { name: 'Laomedeia', desc: 'ร่าเริง', gender: 'ญ' },
-  { name: 'Achernar', desc: 'นุ่ม เบา', gender: 'ญ' },
-  { name: 'Gacrux', desc: 'เป็นผู้ใหญ่', gender: 'ญ' },
-  { name: 'Pulcherrima', desc: 'มั่นใจ ตรงไปตรงมา', gender: 'ญ' },
-  { name: 'Vindemiatrix', desc: 'อ่อนโยน', gender: 'ญ' },
-  { name: 'Sulafat', desc: 'อบอุ่น', gender: 'ญ' },
-  { name: 'Puck', desc: 'ร่าเริง', gender: 'ช' },
-  { name: 'Charon', desc: 'ให้ข้อมูล น่าเชื่อถือ', gender: 'ช' },
-  { name: 'Fenrir', desc: 'ตื่นเต้น', gender: 'ช' },
-  { name: 'Orus', desc: 'หนักแน่น', gender: 'ช' },
-  { name: 'Enceladus', desc: 'มีลมหายใจ นุ่ม', gender: 'ช' },
-  { name: 'Iapetus', desc: 'ชัดเจน', gender: 'ช' },
-  { name: 'Umbriel', desc: 'สบาย ๆ', gender: 'ช' },
-  { name: 'Algieba', desc: 'ลื่นไหล', gender: 'ช' },
-  { name: 'Algenib', desc: 'แหบ ทุ้ม', gender: 'ช' },
-  { name: 'Rasalgethi', desc: 'ให้ข้อมูล', gender: 'ช' },
-  { name: 'Alnilam', desc: 'หนักแน่น', gender: 'ช' },
-  { name: 'Schedar', desc: 'สม่ำเสมอ', gender: 'ช' },
-  { name: 'Achird', desc: 'เป็นมิตร', gender: 'ช' },
-  { name: 'Zubenelgenubi', desc: 'เป็นกันเอง', gender: 'ช' },
-  { name: 'Sadachbia', desc: 'มีชีวิตชีวา', gender: 'ช' },
-  { name: 'Sadaltager', desc: 'รอบรู้', gender: 'ช' },
-]
-
-/** คำสั่งสไตล์การพูดของแต่ละรูปแบบเสียง (ภาษาอังกฤษ — โมเดลเข้าใจแม่นกว่า) */
-export const GEMINI_STYLE: Record<string, string> = {
-  normal: '',
-  narrator: 'Read aloud as a calm, warm documentary narrator, at a slightly slow pace',
-  news: 'Read aloud as a clear, confident TV news anchor',
-  child: 'Read aloud in the voice of a cheerful young child',
-  elderly: 'Read aloud in the slow, gentle voice of an elderly person',
-  giant: 'Read aloud as a deep, menacing giant villain',
-  cartoon: 'Read aloud as a squeaky, hyperactive cartoon character',
-  robot: 'Read aloud as a flat, monotone robot',
-  excited: 'Read aloud with great excitement and energy',
-  soft: 'Whisper softly and sadly',
-  listening: 'Read aloud very slowly and clearly, pausing between phrases, for language learners',
-  fast: 'Read aloud quickly',
-}
+/** ต้องเข้าสู่ระบบใหม่ */
+export class AuthError extends GeminiError {}
 
 export interface GeminiSettings {
   geminiVoice?: string
@@ -166,74 +32,10 @@ export interface GeminiModel {
   label: string
 }
 
-function buildPrompt(text: string, s: GeminiSettings) {
-  const parts = [GEMINI_STYLE[s.styleId ?? ''] ?? '', s.styleNote?.trim() ? `Style: ${s.styleNote.trim()}` : ''].filter(
-    Boolean,
-  )
-  return parts.length ? `${parts.join('. ')}:\n${text}` : text
-}
-
-interface ApiErrorBody {
-  error?: {
-    code?: number
-    message?: string
-    status?: string
-    details?: { '@type'?: string; reason?: string; retryDelay?: string; violations?: { quotaId?: string }[] }[]
-  }
-}
-
-class RetryableError extends GeminiError {
-  retryAfterSec: number
-  constructor(message: string, retryAfterSec: number) {
-    super(message)
-    this.retryAfterSec = retryAfterSec
-  }
-}
-
-function explain(status: number, body: ApiErrorBody | null): GeminiError {
-  const err = body?.error
-  const msg = err?.message ?? ''
-  const reason = err?.details?.find((d) => d.reason)?.reason ?? ''
-  if (reason === 'API_KEY_INVALID' || /api key not valid|api key expired/i.test(msg))
-    return new InvalidKeyError('API key ไม่ถูกต้อง — คัดลอกใหม่จาก aistudio.google.com/apikey')
-  if (status === 429) {
-    const perDay = err?.details?.some((d) => d.violations?.some((v) => /day/i.test(v.quotaId ?? '')))
-    if (perDay)
-      return new DailyQuotaError(
-        `โควตาฟรีของวันนี้หมดแล้ว — ใช้ได้อีกครั้งเวลา ${formatResetTime()} น. ระหว่างนี้สลับไปใช้ "เสียงเบราว์เซอร์" (ฟรีไม่จำกัด) ได้`,
-      )
-    const delay = err?.details?.find((d) => d.retryDelay)?.retryDelay
-    const sec = delay ? Math.ceil(parseFloat(delay)) : 30
-    return new RetryableError(`ส่งคำขอถี่เกินโควตาฟรี ต้องรอ ${sec} วินาที`, sec)
-  }
-  if (status === 403) return new GeminiError(`ไม่มีสิทธิ์ใช้งาน: ${msg}`)
-  if (status >= 500) return new RetryableError('เซิร์ฟเวอร์ของ Google ขัดข้องชั่วคราว', 5)
-  return new GeminiError(`Gemini ตอบกลับข้อผิดพลาด (${status}): ${msg || 'ไม่ทราบสาเหตุ'}`)
-}
-
-async function call(path: string, key: string, init?: RequestInit) {
-  let res: Response
-  try {
-    res = await fetch(`${API}/${path}`, { ...init, headers: { ...init?.headers, 'x-goog-api-key': key } })
-  } catch {
-    throw new GeminiError('เชื่อมต่อ Google ไม่ได้ — ตรวจสอบอินเทอร์เน็ต')
-  }
-  const body = await res.json().catch(() => null)
-  if (!res.ok) throw explain(res.status, body as ApiErrorBody | null)
-  return body
-}
-
-/** ดึงรายชื่อโมเดลสร้างเสียง (ชื่อที่มีคำว่า tts) ที่ key นี้ใช้ได้ */
-export async function fetchTtsModels(key: string): Promise<GeminiModel[]> {
-  const body = (await call('models?pageSize=1000', key)) as {
-    models?: { name: string; displayName?: string; supportedGenerationMethods?: string[] }[]
-  }
-  const models = (body.models ?? [])
-    .filter((m) => /tts/i.test(m.name) && (m.supportedGenerationMethods ?? ['generateContent']).includes('generateContent'))
-    .map((m) => ({ id: m.name.replace(/^models\//, ''), label: m.displayName || m.name.replace(/^models\//, '') }))
-  // แนะนำรุ่น flash ก่อน (โควตาฟรีมักสูงกว่ารุ่น pro)
-  const score = (m: GeminiModel) => (/flash/i.test(m.id) ? 2 : 0) + (/pro/i.test(m.id) ? -1 : 0)
-  return models.sort((a, b) => score(b) - score(a) || b.id.localeCompare(a.id))
+function styleOf(s: GeminiSettings) {
+  return [GEMINI_STYLE[s.styleId ?? ''] ?? '', s.styleNote?.trim() ? `Style: ${s.styleNote.trim()}` : '']
+    .filter(Boolean)
+    .join('. ')
 }
 
 function base64ToBytes(b64: string) {
@@ -283,87 +85,38 @@ export function decodeAudio(bytes: Uint8Array, mimeType: string): Float32Array {
 const cache = new Map<string, Promise<Float32Array>>()
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
 
-async function synthesizeChunk(
-  keys: string[],
-  model: string,
-  text: string,
-  s: GeminiSettings,
-  onWait?: (sec: number) => void,
-): Promise<Float32Array> {
-  // ลอง key ที่ยังมีโควตาก่อน แล้วค่อยลองตัวที่เคยหมด (เผื่อสถานะเก่า)
-  const usage = readUsage()
-  const order = [
-    ...keys.filter((k) => !usage.exhaustedKeys[keyTag(model, k)]),
-    ...keys.filter((k) => usage.exhaustedKeys[keyTag(model, k)]),
-  ]
-  let lastError: unknown = new InvalidKeyError('ยังไม่มี API key')
-  for (const key of order) {
-    try {
-      const pcm = await synthesizeWithKey(key, model, text, s, onWait)
-      updateUsage((u) => {
-        u.counts[model] = (u.counts[model] ?? 0) + 1
-        delete u.exhausted[model]
-        delete u.exhaustedKeys[keyTag(model, key)]
-      })
-      return pcm
-    } catch (e) {
-      lastError = e
-      if (e instanceof DailyQuotaError) {
-        updateUsage((u) => {
-          u.exhaustedKeys[keyTag(model, key)] = true
-        })
-        continue // ลอง key ถัดไป
-      }
-      if (e instanceof InvalidKeyError && keys.length > 1) continue
-      throw e
-    }
-  }
-  if (lastError instanceof DailyQuotaError) {
-    updateUsage((u) => {
-      u.exhausted[model] = true
-    })
-    if (keys.length > 1)
-      throw new DailyQuotaError(
-        `โควตาฟรีของวันนี้หมดแล้ว (ครบทั้ง ${keys.length} key) — ใช้ได้อีกครั้งเวลา ${formatResetTime()} น. ระหว่างนี้สลับไปใช้ "เสียงเบราว์เซอร์" (ฟรีไม่จำกัด) ได้`,
-      )
-  }
-  throw lastError
+/** แปลงข้อผิดพลาดจากหลังบ้านเป็นประเภทที่หน้าเว็บเข้าใจ */
+function toGeminiError(e: unknown): Error {
+  if (!(e instanceof BackendError)) return e as Error
+  if (e.code === 'DAILY') return new DailyQuotaError(e.message)
+  if (e.code === 'AUTH') return new AuthError(e.message)
+  return new GeminiError(e.message)
 }
 
-async function synthesizeWithKey(
-  key: string,
+async function synthesizeChunk(
+  token: string,
   model: string,
   text: string,
   s: GeminiSettings,
   onWait?: (sec: number) => void,
 ): Promise<Float32Array> {
-  const request = async () => {
-    const body = (await call(`models/${encodeURIComponent(model)}:generateContent`, key, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: buildPrompt(text, s) }] }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: s.geminiVoice || 'Kore' } } },
-        },
-      }),
-    })) as { candidates?: { content?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] } }[] }
-    const parts = body.candidates?.[0]?.content?.parts ?? []
-    const audio = parts.map((p) => p.inlineData).filter((d) => d?.data)
-    if (audio.length === 0) throw new GeminiError('AI ไม่ได้ส่งเสียงกลับมา — ลองปรับข้อความหรือคำอธิบายสไตล์ใหม่')
-    const pcms = audio.map((d) => decodeAudio(base64ToBytes(d!.data!), d!.mimeType ?? ''))
-    return concatFloat(pcms)
-  }
-
   // ลองใหม่อัตโนมัติเมื่อติดโควตารายนาที (รอไม่เกิน 70 วินาที, สูงสุด 3 ครั้ง)
   for (let attempt = 0; ; attempt++) {
     try {
-      return await request()
+      const r = await callBackend<{ audio: { mimeType: string; data: string }[]; quota: QuotaSummary }>('tts', {
+        token,
+        model,
+        voice: s.geminiVoice || 'Kore',
+        text,
+        style: styleOf(s),
+      })
+      window.dispatchEvent(new CustomEvent(QUOTA_EVENT, { detail: r.quota }))
+      return concatFloat(r.audio.map((a) => decodeAudio(base64ToBytes(a.data), a.mimeType)))
     } catch (e) {
-      if (!(e instanceof RetryableError) || attempt >= 3 || e.retryAfterSec > 70) throw e
-      onWait?.(e.retryAfterSec)
-      await sleep(e.retryAfterSec * 1000 + 500)
+      const retry = e instanceof BackendError && e.code === 'RATE' ? (e.retryAfter ?? 30) : null
+      if (retry === null || attempt >= 3 || retry > 70) throw toGeminiError(e)
+      onWait?.(retry)
+      await sleep(retry * 1000 + 500)
       onWait?.(0)
     }
   }
@@ -382,7 +135,7 @@ export function pendingRequests(model: string, text: string, s: GeminiSettings) 
 
 /** สร้างเสียงจากข้อความ (ข้อความซ้ำจะใช้ผลเดิม ไม่เปลืองโควตา) */
 export async function geminiSpeak(
-  keys: string[],
+  token: string,
   model: string,
   text: string,
   s: GeminiSettings,
@@ -394,7 +147,7 @@ export async function geminiSpeak(
     const id = chunkId(model, chunk, s)
     let p = cache.get(id)
     if (!p) {
-      p = synthesizeChunk(keys, model, chunk, s, onWait)
+      p = synthesizeChunk(token, model, chunk, s, onWait)
       cache.set(id, p)
       p.catch(() => cache.delete(id))
     }
@@ -421,57 +174,85 @@ export function toWav(pcm: Float32Array) {
   return encodeWav(pcm, GEMINI_RATE)
 }
 
-/** ใช้ key ตัวแรกที่ใช้งานได้เพื่อโหลดรายชื่อโมเดล */
-async function firstWorkingModels(keys: string[]) {
-  let lastError: unknown
-  for (const k of keys) {
-    try {
-      return await fetchTtsModels(k)
-    } catch (e) {
-      lastError = e
-    }
-  }
-  throw lastError
-}
-
-/** ตรวจสอบ key และโหลดรายชื่อโมเดล */
-export function useGeminiModels(keys: string[], enabled: boolean) {
-  const valid = keys.map((k) => k.trim()).filter((k) => k.length >= 20)
-  const key = valid.join('\n')
+/** โหลดรายชื่อโมเดลเสียง AI ที่ระบบหลังบ้านใช้ได้ */
+export function useGeminiModels(token: string, enabled: boolean) {
   const [state, setState] = useState<{
-    key: string
+    token: string
     status: 'idle' | 'loading' | 'ok' | 'error'
     models: GeminiModel[]
     error: string
-  }>({ key: '', status: 'idle', models: [], error: '' })
-  const [token, setToken] = useState(0)
+  }>({ token: '', status: 'idle', models: [], error: '' })
+  const [reloadToken, setReloadToken] = useState(0)
 
   useEffect(() => {
-    const k = key
-    if (!enabled || !k) return
+    if (!enabled || !token) return
     let cancelled = false
-    const timer = window.setTimeout(() => {
-      setState((s) => ({ ...s, key: k, status: 'loading', error: '' }))
-      firstWorkingModels(k.split('\n'))
-        .then((models) => {
-          if (cancelled) return
-          if (models.length === 0)
-            setState({ key: k, status: 'error', models, error: 'key นี้ยังไม่มีโมเดลสร้างเสียง (TTS) ให้ใช้งาน' })
-          else setState({ key: k, status: 'ok', models, error: '' })
-        })
-        .catch((e: Error) => !cancelled && setState({ key: k, status: 'error', models: [], error: e.message }))
-    }, 400)
+    callBackend<{ models: GeminiModel[] }>('models', { token })
+      .then((r) => {
+        if (cancelled) return
+        if (r.models.length === 0) setState({ token, status: 'error', models: [], error: 'ยังไม่มีโมเดลสร้างเสียง (TTS) ให้ใช้งาน' })
+        else setState({ token, status: 'ok', models: r.models, error: '' })
+      })
+      .catch((e: Error) => !cancelled && setState({ token, status: 'error', models: [], error: e.message }))
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
     }
-  }, [key, enabled, token])
+  }, [token, enabled, reloadToken])
 
-  const current = state.key === key && key !== ''
+  // ยังไม่มีผลของ token นี้ = กำลังโหลด
+  const current = state.token === token && !!token
   return {
     models: current ? state.models : [],
-    status: current ? state.status : ('idle' as const),
+    status: current ? state.status : enabled && token ? ('loading' as const) : ('idle' as const),
     error: current ? state.error : '',
-    reload: () => setToken((t) => t + 1),
+    reload: () => {
+      setState((s) => ({ ...s, token: '' }))
+      setReloadToken((t) => t + 1)
+    },
   }
+}
+
+/** โควตาส่วนกลางแบบ real-time: โหลดเป็นระยะ + อัปเดตทันทีหลังสร้างเสียงทุกครั้ง */
+export function useQuota(token: string, enabled: boolean, intervalMs = 20_000) {
+  const [quota, setQuota] = useState<QuotaSummary | null>(null)
+  const [error, setError] = useState('')
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+
+  const refresh = useCallback(async () => {
+    if (!token) return
+    try {
+      const r = await callBackend<{ quota: QuotaSummary }>('quota', { token })
+      setQuota(r.quota)
+      setUpdatedAt(new Date())
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }, [token])
+
+  useEffect(() => {
+    if (!enabled || !token) return
+    const first = window.setTimeout(() => void refresh(), 0)
+    // ดึงข้อมูลเฉพาะตอนที่เปิดหน้านี้อยู่ ลดภาระระบบหลังบ้าน
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh()
+    }, intervalMs)
+    const onQuota = (e: Event) => {
+      setQuota((e as CustomEvent<QuotaSummary>).detail)
+      setUpdatedAt(new Date())
+    }
+    window.addEventListener(QUOTA_EVENT, onQuota)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(id)
+      window.removeEventListener(QUOTA_EVENT, onQuota)
+    }
+  }, [token, enabled, intervalMs, refresh])
+
+  return { quota, error, updatedAt, refresh }
+}
+
+export function formatResetTime(iso?: string) {
+  if (!iso) return ''
+  return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
 }
