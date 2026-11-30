@@ -27,10 +27,10 @@ const LOG_SHEET = 'AI_Log'
 const QUOTA_TZ = 'America/Los_Angeles'
 const SESSION_HOURS = 12
 /**
- * ลิมิตต่อวันต่อ key ต่อโมเดลที่ใช้คำนวณเปอร์เซ็นต์ — ค่าประมาณจากการใช้งานจริงของ key ฟรี (หมดที่ราว 15 ครั้ง/วัน)
- * ครูแก้ในแดชบอร์ดได้ และระบบจะปรับเองเมื่อเจอโควตาหมดจริง
+ * ลิมิตต่อวันต่อ key ต่อโมเดลที่ใช้คำนวณเปอร์เซ็นต์ — Google แจ้งว่า key ฟรีได้ 10 ครั้ง/วัน/โมเดล
+ * ครูแก้ในแดชบอร์ดได้ และระบบจะใช้ค่าจริงที่ Google แจ้งมาเมื่อเจอโควตาหมด
  */
-const DEFAULT_DAILY_LIMIT = 15
+const DEFAULT_DAILY_LIMIT = 10
 const MAX_TEXT = 2500
 const MAX_STYLE = 300
 const LOGIN_MAX_FAILS = 5
@@ -202,9 +202,13 @@ function keyId_(key) {
 
 function actionModels_(req) {
   verifyToken_(req.token)
-  const cache = CacheService.getScriptCache()
-  const cached = cache.get('models')
+  const cached = CacheService.getScriptCache().get('models')
   if (cached) return { ok: true, models: JSON.parse(cached) }
+  return { ok: true, models: fetchModels_() }
+}
+
+function fetchModels_() {
+  const cache = CacheService.getScriptCache()
   const keys = getKeys_()
   if (!keys.length) throw apiError_('NOKEY', 'ครูยังไม่ได้ตั้งค่า API key ในระบบหลังบ้าน')
   let lastMessage = ''
@@ -233,7 +237,7 @@ function actionModels_(req) {
       return score(b) - score(a) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0)
     })
     cache.put('models', JSON.stringify(models), 6 * 3600)
-    return { ok: true, models: models }
+    return models
   }
   throw apiError_('GEMINI', 'โหลดรายชื่อโมเดลไม่ได้: ' + lastMessage)
 }
@@ -245,49 +249,79 @@ function actionTts_(req) {
   if (text.length > MAX_TEXT) throw apiError_('BAD_REQUEST', 'ข้อความยาวเกินไป (สูงสุด ' + MAX_TEXT + ' ตัวอักษรต่อครั้ง)')
   const style = String(req.style || '').trim().slice(0, MAX_STYLE)
   const voice = /^[A-Za-z]{2,20}$/.test(String(req.voice)) ? String(req.voice) : 'Kore'
-  const model = String(req.model || '')
-  if (!/^[a-z0-9.\-]+$/i.test(model) || !/tts/i.test(model)) throw apiError_('BAD_REQUEST', 'โมเดลไม่ถูกต้อง')
+  const preferred = String(req.model || '')
+  if (!/^[a-z0-9.\-]+$/i.test(preferred) || !/tts/i.test(preferred)) throw apiError_('BAD_REQUEST', 'โมเดลไม่ถูกต้อง')
   const keys = getKeys_()
   if (!keys.length) throw apiError_('NOKEY', 'ครูยังไม่ได้ตั้งค่า API key ในระบบหลังบ้าน')
 
-  const prompt = style ? style + ':\n' + text : text
+  // โควตาฟรีแยกตาม "โมเดล" — ถ้าเปิดสลับอัตโนมัติ เมื่อโมเดลแรกหมดทุก key จะลองโมเดลถัดไป
+  const models = [preferred]
+  if (req.autoModel)
+    ttsModelIds_().forEach(function (m) {
+      if (models.indexOf(m) < 0) models.push(m)
+    })
+  // มีคำสั่งนำหน้าเสมอ — บางโมเดล (เช่น 2.5) ถ้าเจอข้อความสั้น ๆ เปล่า ๆ จะพยายามตอบเป็นตัวหนังสือแทนการอ่าน
+  const prompt = (style || 'Read aloud') + ':\n' + text
   const usage = loadUsage_()
-  // ลอง key ที่ยังไม่หมดโควตาก่อน
-  const order = keys
-    .map(function (k, i) {
-      return { key: k, index: i, id: keyId_(k) }
-    })
-    .sort(function (a, b) {
-      return isExhausted_(usage, a.id, model) - isExhausted_(usage, b.id, model) || a.index - b.index
-    })
+  const keyItems = keys.map(function (k, i) {
+    return { key: k, index: i, id: keyId_(k) }
+  })
 
   let rateWait = null
   let dailyCount = 0
   let lastMessage = ''
-  for (let i = 0; i < order.length; i++) {
-    const item = order[i]
-    const result = callGemini_(item.key, model, voice, prompt)
-    if (result.ok) {
-      const quota = recordSuccess_(user, item, model, voice, text.length)
-      return { ok: true, audio: result.audio, keyLabel: 'Key ' + (item.index + 1), quota: quota }
-    }
-    lastMessage = result.message
-    if (result.kind === 'DAILY') {
-      markExhausted_(item.id, model)
-      dailyCount++
-    } else if (result.kind === 'RATE') {
-      rateWait = rateWait === null ? result.retryAfter : Math.min(rateWait, result.retryAfter)
-    } else if (result.kind !== 'INVALID') {
-      throw apiError_('GEMINI', result.message)
+  for (let m = 0; m < models.length; m++) {
+    const model = models[m]
+    for (let i = 0; i < keyItems.length; i++) {
+      const item = keyItems[i]
+      // ข้าม key ที่รู้แล้วว่าโมเดลนี้หมดโควตาวันนี้ (ไม่เปลืองเวลาเรียกซ้ำ)
+      if (isExhausted_(usage, item.id, model)) {
+        dailyCount++
+        continue
+      }
+      const result = callGemini_(item.key, model, voice, prompt)
+      if (result.ok) {
+        const quota = recordSuccess_(user, item, model, voice, text.length)
+        return { ok: true, audio: result.audio, model: model, keyLabel: 'Key ' + (item.index + 1), quota: quota }
+      }
+      lastMessage = result.message
+      if (result.kind === 'DAILY') {
+        markExhausted_(item.id, model, result.limit)
+        dailyCount++
+      } else if (result.kind === 'RATE') {
+        rateWait = rateWait === null ? result.retryAfter : Math.min(rateWait, result.retryAfter)
+      } else if (result.kind === 'OTHER') {
+        // โมเดลนี้ใช้กับคำขอนี้ไม่ได้ (เช่น ไม่รองรับเสียงนี้) → ลองโมเดลถัดไป หรือแจ้งข้อผิดพลาดถ้าไม่ได้เปิดสลับโมเดล
+        if (!req.autoModel) throw apiError_('GEMINI', result.message)
+        break
+      }
     }
   }
   if (rateWait !== null)
     throw apiError_('RATE', 'ส่งคำขอถี่เกินโควตาฟรี ต้องรอ ' + rateWait + ' วินาที', { retryAfter: rateWait })
   if (dailyCount > 0)
-    throw apiError_('DAILY', 'โควตาฟรีของวันนี้หมดแล้วทุก key — ใช้ได้อีกครั้งเวลา ' + resetTimeText_() + ' น.', {
-      quota: quotaSummary_(user),
-    })
-  throw apiError_('GEMINI', 'API key ในระบบใช้ไม่ได้: ' + lastMessage)
+    throw apiError_(
+      'DAILY',
+      'โควตาฟรีของวันนี้หมดแล้ว' + (req.autoModel ? 'ทุกโมเดล' : 'ของโมเดลนี้') + 'ทุก key — ใช้ได้อีกครั้งเวลา ' + resetTimeText_() + ' น.' +
+        (req.autoModel ? '' : ' (ลองเลือก "อัตโนมัติ" เพื่อใช้โมเดลอื่น)'),
+      { quota: quotaSummary_(user) },
+    )
+  throw apiError_('GEMINI', 'สร้างเสียงไม่สำเร็จ: ' + lastMessage)
+}
+
+/** รายชื่อโมเดล TTS เรียงตามที่แนะนำ (จาก cache หรือโหลดใหม่) */
+function ttsModelIds_() {
+  let models = parseJson_(CacheService.getScriptCache().get('models'))
+  if (!models) {
+    try {
+      models = fetchModels_()
+    } catch (err) {
+      models = []
+    }
+  }
+  return models.map(function (m) {
+    return m.id
+  })
 }
 
 function callGemini_(key, model, voice, prompt) {
@@ -333,12 +367,14 @@ function callGemini_(key, model, voice, prompt) {
   if (/API_KEY_INVALID/.test(reason) || /api key not valid|api key expired/i.test(message))
     return { ok: false, kind: 'INVALID', message: message }
   if (code === 429) {
-    const perDay = details.some(function (d) {
-      return (d.violations || []).some(function (v) {
-        return /day/i.test(v.quotaId || '')
+    let perDay = null
+    details.forEach(function (d) {
+      ;(d.violations || []).forEach(function (v) {
+        if (/day/i.test(v.quotaId || '')) perDay = v
       })
     })
-    if (perDay) return { ok: false, kind: 'DAILY', message: message }
+    // Google บอกลิมิตจริงมาใน quotaValue (ถ้ามี) — ใช้คำนวณเปอร์เซ็นต์ให้ตรง
+    if (perDay) return { ok: false, kind: 'DAILY', limit: Number(perDay.quotaValue) || 0, message: message }
     const retry = details.filter(function (d) {
       return d.retryDelay
     })[0]
@@ -412,7 +448,7 @@ function recordSuccess_(user, item, model, voice, chars) {
   return quotaSummary_(user)
 }
 
-function markExhausted_(id, model) {
+function markExhausted_(id, model, googleLimit) {
   withLock_(function () {
     const u = loadUsage_()
     const slot = u.keys[id + '|' + model] || { used: 0, exhausted: false }
@@ -424,6 +460,11 @@ function markExhausted_(id, model) {
     // ใช้ไปแล้วอย่างน้อย 5 ครั้ง และเก็บค่าสูงสุดที่เคยเห็น — key ที่ถูกใช้นอกระบบจะได้ไม่ดึงลิมิตให้ต่ำเกินจริง)
     const limits = loadLimits_()
     const current = limits[model]
+    if (googleLimit > 0 && (!current || current.source !== 'teacher')) {
+      limits[model] = { limit: googleLimit, source: 'google' }
+      PropertiesService.getScriptProperties().setProperty('LIMITS', JSON.stringify(limits))
+      return
+    }
     const learnable = !current || current.source === 'default' || (current.source === 'learned' && slot.used > current.limit)
     if (slot.used >= 5 && learnable) {
       limits[model] = { limit: slot.used, source: 'learned' }
@@ -467,8 +508,18 @@ function quotaSummary_(user) {
       pct: perKey.length ? Math.round(total / perKey.length) : 0,
     }
   })
+  // โควตารวมทุกโมเดลทุก key: key ที่หมดแล้วนับเท่าที่ใช้ได้จริง (โมเดลที่ไม่มีโควตาฟรีจะเป็น 0)
+  let capacity = 0
+  let remaining = 0
+  models.forEach(function (m) {
+    m.keys.forEach(function (k) {
+      capacity += k.exhausted ? k.used : m.limit
+      remaining += k.exhausted ? 0 : Math.max(0, m.limit - k.used)
+    })
+  })
+  const total = { capacity: capacity, remaining: remaining, pct: capacity ? Math.round(((capacity - remaining) / capacity) * 100) : 0 }
   const me = (user && u.students[user.email]) || { count: 0, chars: 0 }
-  return { day: u.day, resetAt: nextReset_().toISOString(), models: models, me: me }
+  return { day: u.day, resetAt: nextReset_().toISOString(), models: models, total: total, me: me }
 }
 
 function actionQuota_(req) {

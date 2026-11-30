@@ -4,7 +4,9 @@ import {
   GEMINI_RATE,
   GEMINI_VOICES,
   concatFloat,
+  AUTO_MODEL,
   geminiSpeak,
+  modelChoice,
   pendingRequests,
   silenceFloat,
   toWav,
@@ -411,6 +413,7 @@ function RecordPanel({
 function AiPanel({
   token,
   model,
+  auto,
   setModel,
   models,
   status,
@@ -418,7 +421,9 @@ function AiPanel({
   reload,
 }: {
   token: string
+  /** โมเดลที่ใช้ก่อน (โหมดอัตโนมัติ = โมเดลที่ดีที่สุด) */
   model: string
+  auto: boolean
   setModel: (m: string) => void
   models: GeminiModel[]
   status: 'idle' | 'loading' | 'ok' | 'error'
@@ -450,7 +455,8 @@ function AiPanel({
       {status === 'ok' && (
         <label className="block text-xs text-slate-500">
           โมเดล AI
-          <select className={`${selectCls} mt-1`} value={model} onChange={(e) => setModel(e.target.value)}>
+          <select className={`${selectCls} mt-1`} value={auto ? AUTO_MODEL : model} onChange={(e) => setModel(e.target.value)}>
+            <option value={AUTO_MODEL}>✨ อัตโนมัติ — สลับไปโมเดลอื่นเองเมื่อโควตาหมด (แนะนำ)</option>
             {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label} ({m.id})
@@ -461,7 +467,15 @@ function AiPanel({
       )}
 
       {status === 'ok' && (
-        <QuotaPanel quota={q.quota} model={model} updatedAt={q.updatedAt} error={q.error} onRefresh={() => void q.refresh()} />
+        <QuotaPanel
+          quota={q.quota}
+          model={model}
+          auto={auto}
+          lastModel={q.lastModel}
+          updatedAt={q.updatedAt}
+          error={q.error}
+          onRefresh={() => void q.refresh()}
+        />
       )}
 
       <VoiceGallery />
@@ -1278,7 +1292,10 @@ export function VoiceOver({ token }: { token: string }) {
   const [engine, setEngine] = useLocalStorage<Engine>('tts-engine', 'browser')
   const [modelPref, setModelPref] = useLocalStorage('tts-gemini-model', '')
   const g = useGeminiModels(token, engine === 'gemini')
-  const model = g.models.some((m) => m.id === modelPref) ? modelPref : (g.models[0]?.id ?? '')
+  // ค่าเริ่มต้น (หรือโมเดลที่เลือกไว้หายไป) = อัตโนมัติ เริ่มจากโมเดลที่ดีที่สุด
+  const autoModel = !g.models.some((m) => m.id === modelPref)
+  const preferredModel = autoModel ? (g.models[0]?.id ?? '') : modelPref
+  const model = preferredModel ? modelChoice(autoModel, preferredModel) : ''
   const gemini: GeminiCtx = { token, model, ready: g.status === 'ok' && !!model }
   const hasThai = voices.some((v) => v.lang.toLowerCase().startsWith('th'))
 
@@ -1334,7 +1351,8 @@ export function VoiceOver({ token }: { token: string }) {
       {engine === 'gemini' && (
         <AiPanel
           token={token}
-          model={model}
+          model={preferredModel}
+          auto={autoModel}
           setModel={setModelPref}
           models={g.models}
           status={g.status}

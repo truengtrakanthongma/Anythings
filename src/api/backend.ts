@@ -19,7 +19,7 @@ export interface KeyQuota {
 export interface ModelQuota {
   model: string
   limit: number
-  limitSource: 'default' | 'learned' | 'teacher'
+  limitSource: 'default' | 'learned' | 'teacher' | 'google'
   keys: KeyQuota[]
   /** เปอร์เซ็นต์ที่ใช้ไปเฉลี่ยทุก key */
   pct: number
@@ -29,6 +29,8 @@ export interface QuotaSummary {
   day: string
   resetAt: string
   models: ModelQuota[]
+  /** โควตารวมทุกโมเดลทุก key (จำนวนครั้งที่ยังสร้างได้วันนี้) */
+  total?: { capacity: number; remaining: number; pct: number }
   me: { count: number; chars: number }
 }
 
@@ -51,6 +53,8 @@ export const isBackendConfigured = BACKEND_URL.startsWith('https://')
 export const AUTH_EXPIRED_EVENT = 'voiceover-auth-expired'
 /** อีเวนต์ส่งข้อมูลโควตาล่าสุด (ได้มาพร้อมผลสร้างเสียง) */
 export const QUOTA_EVENT = 'voiceover-quota'
+/** อีเวนต์บอกว่าเสียงล่าสุดสร้างด้วยโมเดลไหน (กรณีสลับโมเดลอัตโนมัติ) */
+export const MODEL_USED_EVENT = 'voiceover-model-used'
 
 /**
  * เรียกระบบหลังบ้าน
