@@ -157,7 +157,9 @@ function tokenSecret_() {
 }
 
 function b64url_(data) {
-  return Utilities.base64EncodeWebSafe(data).replace(/=+$/, '')
+  // ข้อความต้องเข้ารหัสเป็น UTF-8 เอง — ถ้าไม่ระบุ Apps Script จะทำให้ตัวอักษรไทยกลายเป็น "?"
+  const encoded = typeof data === 'string' ? Utilities.base64EncodeWebSafe(data, Utilities.Charset.UTF_8) : Utilities.base64EncodeWebSafe(data)
+  return encoded.replace(/=+$/, '')
 }
 
 function signToken_(user) {
@@ -175,7 +177,7 @@ function verifyToken_(token, role) {
   let p
   try {
     const padded = parts[0] + '==='.slice((parts[0].length + 3) % 4)
-    p = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(padded)).getDataAsString())
+    p = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(padded)).getDataAsString('UTF-8'))
   } catch (err) {
     throw apiError_('AUTH', 'กรุณาเข้าสู่ระบบใหม่')
   }
