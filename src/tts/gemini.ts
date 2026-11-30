@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BackendError, QUOTA_EVENT, callBackend, type QuotaSummary } from '../api/backend'
+import { BackendError, MODEL_USED_EVENT, QUOTA_EVENT, callBackend, type QuotaSummary } from '../api/backend'
 import { encodeWav } from './recorder'
 import { splitText } from './speech'
 import { GEMINI_STYLE } from './voices'
@@ -30,6 +30,18 @@ export interface GeminiSettings {
 export interface GeminiModel {
   id: string
   label: string
+}
+
+/**
+ * ตัวเลือกโมเดล: ชื่อโมเดล = ใช้โมเดลนั้นอย่างเดียว, "auto:<โมเดลแรก>" = เริ่มที่โมเดลนั้น
+ * แล้วสลับไปโมเดลอื่นเองเมื่อโควตาหมด (โควตาฟรีแยกตามโมเดล จึงได้โควตารวมมากขึ้นหลายเท่า)
+ */
+export const AUTO_MODEL = 'auto'
+export const modelChoice = (auto: boolean, id: string) => (auto ? `${AUTO_MODEL}:${id}` : id)
+function parseChoice(choice: string) {
+  return choice.startsWith(`${AUTO_MODEL}:`)
+    ? { model: choice.slice(AUTO_MODEL.length + 1), autoModel: true }
+    : { model: choice, autoModel: false }
 }
 
 function styleOf(s: GeminiSettings) {
@@ -103,14 +115,12 @@ async function synthesizeChunk(
   // ลองใหม่อัตโนมัติเมื่อติดโควตารายนาที (รอไม่เกิน 70 วินาที, สูงสุด 3 ครั้ง)
   for (let attempt = 0; ; attempt++) {
     try {
-      const r = await callBackend<{ audio: { mimeType: string; data: string }[]; quota: QuotaSummary }>('tts', {
-        token,
-        model,
-        voice: s.geminiVoice || 'Kore',
-        text,
-        style: styleOf(s),
-      })
+      const r = await callBackend<{ audio: { mimeType: string; data: string }[]; quota: QuotaSummary; model?: string }>(
+        'tts',
+        { token, ...parseChoice(model), voice: s.geminiVoice || 'Kore', text, style: styleOf(s) },
+      )
       window.dispatchEvent(new CustomEvent(QUOTA_EVENT, { detail: r.quota }))
+      if (r.model) window.dispatchEvent(new CustomEvent(MODEL_USED_EVENT, { detail: r.model }))
       return concatFloat(r.audio.map((a) => decodeAudio(base64ToBytes(a.data), a.mimeType)))
     } catch (e) {
       const retry = e instanceof BackendError && e.code === 'RATE' ? (e.retryAfter ?? 30) : null
@@ -217,6 +227,7 @@ export function useQuota(token: string, enabled: boolean, intervalMs = 20_000) {
   const [quota, setQuota] = useState<QuotaSummary | null>(null)
   const [error, setError] = useState('')
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+  const [lastModel, setLastModel] = useState('')
 
   const refresh = useCallback(async () => {
     if (!token) return
@@ -241,15 +252,18 @@ export function useQuota(token: string, enabled: boolean, intervalMs = 20_000) {
       setQuota((e as CustomEvent<QuotaSummary>).detail)
       setUpdatedAt(new Date())
     }
+    const onModel = (e: Event) => setLastModel((e as CustomEvent<string>).detail)
     window.addEventListener(QUOTA_EVENT, onQuota)
+    window.addEventListener(MODEL_USED_EVENT, onModel)
     return () => {
       window.clearTimeout(first)
       window.clearInterval(id)
       window.removeEventListener(QUOTA_EVENT, onQuota)
+      window.removeEventListener(MODEL_USED_EVENT, onModel)
     }
   }, [token, enabled, intervalMs, refresh])
 
-  return { quota, error, updatedAt, refresh }
+  return { quota, error, updatedAt, lastModel, refresh }
 }
 
 export function formatResetTime(iso?: string) {

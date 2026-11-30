@@ -6,6 +6,7 @@ const LIMIT_SOURCE: Record<ModelQuota['limitSource'], string> = {
   default: 'ลิมิตโดยประมาณ',
   learned: 'ลิมิตจากการใช้งานจริง',
   teacher: 'ลิมิตที่ครูตั้ง',
+  google: 'ลิมิตจริงจาก Google',
 }
 
 function barColor(pct: number, exhausted: boolean) {
@@ -59,22 +60,30 @@ export function ModelQuotaCard({ m }: { m: ModelQuota }) {
 export function QuotaPanel({
   quota,
   model,
+  auto,
+  lastModel,
   updatedAt,
   error,
   onRefresh,
 }: {
   quota: QuotaSummary | null
+  /** โมเดลที่เลือก (ถ้าเป็นโหมดอัตโนมัติ = โมเดลที่เริ่มใช้ก่อน) */
   model: string
+  auto: boolean
+  lastModel?: string
   updatedAt: Date | null
   error: string
   onRefresh: () => void
 }) {
-  const [showAll, setShowAll] = useState(false)
+  const [toggled, setToggled] = useState(false)
+  // โหมดอัตโนมัติใช้ทุกโมเดล → แสดงทุกโมเดลเป็นค่าเริ่มต้น
+  const showAll = auto !== toggled
   if (!quota) {
     return <p className="text-xs text-slate-500">{error ? `⚠ โหลดโควตาไม่ได้: ${error}` : '⏳ กำลังโหลดโควตา...'}</p>
   }
   const selected = quota.models.find((m) => m.model === model)
   const shown = showAll ? quota.models : selected ? [selected] : []
+  const total = quota.total
 
   return (
     <div className="space-y-2 rounded-lg bg-slate-50 p-3">
@@ -82,8 +91,8 @@ export function QuotaPanel({
         <h4 className="text-sm font-semibold text-slate-700">📊 โควตาส่วนกลางวันนี้ (ทุกคนเห็นเหมือนกัน)</h4>
         <div className="flex items-center gap-2 text-xs">
           {quota.models.length > 1 && (
-            <button className="text-indigo-600 hover:underline" onClick={() => setShowAll((v) => !v)}>
-              {showAll ? 'ดูเฉพาะโมเดลที่เลือก' : `ดูทุกโมเดล (${quota.models.length})`}
+            <button className="text-indigo-600 hover:underline" onClick={() => setToggled((v) => !v)}>
+              {showAll ? 'ดูเฉพาะโมเดลแรก' : `ดูทุกโมเดล (${quota.models.length})`}
             </button>
           )}
           <button className="rounded bg-white px-2 py-1 text-slate-600 shadow-sm hover:bg-slate-100" onClick={onRefresh}>
@@ -91,6 +100,26 @@ export function QuotaPanel({
           </button>
         </div>
       </div>
+      {total && total.capacity > 0 && (
+        <div className="space-y-1 rounded-lg border border-indigo-200 bg-white p-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+            <span className="font-medium text-indigo-900">🔋 โควตารวมทุกโมเดลทุก key</span>
+            <span>
+              เหลือประมาณ <b className="text-emerald-700">{total.remaining}</b> ครั้ง · ใช้ไป <b>{total.pct}%</b> · เหลือ{' '}
+              <b className="text-emerald-700">{100 - total.pct}%</b>
+            </span>
+          </div>
+          <Bar pct={total.pct} exhausted={total.remaining === 0} />
+          {auto ? (
+            <p className="text-[11px] text-slate-500">
+              โหมดอัตโนมัติ: เมื่อโมเดลแรกหมดโควตา ระบบจะสลับไปโมเดลถัดไปให้เอง (โควตาฟรีแยกกันในแต่ละโมเดล)
+            </p>
+          ) : (
+            <p className="text-[11px] text-amber-700">ตอนนี้เลือกใช้โมเดลเดียว — ถ้าโมเดลนี้หมดจะหยุด เลือก "อัตโนมัติ" เพื่อใช้โควตาของทุกโมเดล</p>
+          )}
+        </div>
+      )}
+      {lastModel && <p className="text-xs text-slate-500">🤖 เสียงล่าสุดสร้างด้วย: <span className="font-mono">{lastModel}</span></p>}
       {shown.length === 0 ? (
         <p className="text-xs text-slate-500">วันนี้ยังไม่มีการใช้โมเดลนี้ — ยังเหลือ 100%</p>
       ) : (
