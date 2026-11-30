@@ -4,17 +4,16 @@ import {
   GEMINI_RATE,
   GEMINI_VOICES,
   concatFloat,
-  fetchTtsModels,
   geminiSpeak,
   pendingRequests,
   silenceFloat,
   toWav,
   useGeminiModels,
-  useGeminiUsage,
+  useQuota,
   type GeminiModel,
   type GeminiSettings,
 } from '../tts/gemini'
-import { decryptKey, encryptKeys, parseKeys, type SharedKey } from '../tts/sharedKey'
+import { QuotaPanel } from './QuotaPanel'
 import {
   buildRecording,
   downloadBlob,
@@ -59,8 +58,8 @@ interface ScriptLine {
 }
 
 interface GeminiCtx {
-  /** key ทั้งหมดที่ใช้ได้ (ถ้าตัวแรกโควตาหมด จะใช้ตัวถัดไป) */
-  apiKeys: string[]
+  /** token ของผู้ที่เข้าสู่ระบบ (ระบบหลังบ้านใช้ยืนยันตัวตนและบันทึกการใช้งาน) */
+  token: string
   model: string
   ready: boolean
 }
@@ -399,138 +398,9 @@ function RecordPanel({
 
 /* ---------- ตั้งค่า Gemini (AI Studio) ---------- */
 
-/** เครื่องมือสำหรับครู: เข้ารหัส key ด้วยรหัสผ่าน เพื่อฝากไว้ในเว็บ */
-function TeacherKeyTool() {
-  const [keysText, setKeysText] = useState('')
-  const [pw, setPw] = useState('')
-  const [pw2, setPw2] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [output, setOutput] = useState('')
-  const [copied, setCopied] = useState(false)
-  const weak = pw.length > 0 && (pw.length < 10 || /^\d+$/.test(pw))
-  const keys = keysText
-    .split(/[\s,]+/)
-    .map((k) => k.trim())
-    .filter(Boolean)
-
-  async function create() {
-    setError('')
-    setOutput('')
-    if (pw.length < 4) return setError('รหัสผ่านต้องยาวอย่างน้อย 4 ตัวอักษร')
-    if (pw !== pw2) return setError('รหัสผ่านทั้ง 2 ช่องไม่ตรงกัน')
-    setBusy(true)
-    try {
-      for (const [i, k] of keys.entries()) {
-        const models = await fetchTtsModels(k).catch((e: Error) => {
-          throw new Error(`key ตัวที่ ${i + 1}: ${e.message}`)
-        })
-        if (models.length === 0) throw new Error(`key ตัวที่ ${i + 1} ยังไม่มีโมเดลสร้างเสียง (TTS) ให้ใช้งาน`)
-      }
-      const file = await encryptKeys(keys, pw)
-      if (parseKeys(await decryptKey(file, pw)).join('\n') !== keys.join('\n'))
-        throw new Error('ตรวจสอบการเข้ารหัสไม่ผ่าน กรุณาลองใหม่')
-      setOutput(JSON.stringify(file))
-      setKeysText('')
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(output)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setError('คัดลอกอัตโนมัติไม่ได้ — กรุณาคลุมข้อความแล้วกด Ctrl+C')
-    }
-  }
-
-  return (
-    <details className="rounded-lg border border-slate-200 p-3 text-sm text-slate-600">
-      <summary className="cursor-pointer font-medium text-slate-700">👩‍🏫 สำหรับครู: ฝาก key ไว้ในเว็บ (ล็อกด้วยรหัสผ่าน)</summary>
-      <div className="mt-3 space-y-2">
-        <p className="text-xs text-slate-500">
-          key จะถูกเข้ารหัสในเบราว์เซอร์เครื่องนี้ ไม่ถูกส่งไปที่ไหน — เว็บจะเก็บเฉพาะข้อความที่ล็อกแล้ว และทุกคนต้องใส่รหัสผ่านนี้ก่อนเข้าเว็บ
-          คนที่ไม่รู้รหัสผ่านเปิดดูโค้ดก็เอา key ไปใช้ไม่ได้
-        </p>
-        <textarea
-          value={keysText}
-          onChange={(e) => setKeysText(e.target.value)}
-          placeholder={'1) วาง API key จาก AI Studio (ใส่ได้หลายตัว บรรทัดละ 1 key)'}
-          className={`${inputCls} h-24 font-mono text-xs`}
-          autoComplete="off"
-          spellCheck={false}
-        />
-        {keys.length > 1 && (
-          <p className="text-xs text-slate-500">
-            {keys.length} key — ถ้า key แรกโควตาหมด โปรแกรมจะสลับไปใช้ตัวถัดไปให้อัตโนมัติ
-          </p>
-        )}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <input
-            type="password"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
-            placeholder="2) ตั้งรหัสผ่านเข้าเว็บ"
-            className={inputCls}
-            autoComplete="new-password"
-          />
-          <input
-            type="password"
-            value={pw2}
-            onChange={(e) => setPw2(e.target.value)}
-            placeholder="ใส่รหัสผ่านอีกครั้ง"
-            className={inputCls}
-            autoComplete="new-password"
-          />
-        </div>
-        {weak && (
-          <p className="text-xs text-amber-700">
-            ⚠ รหัสผ่านนี้เดาง่าย แนะนำ 10 ตัวขึ้นไป ผสมตัวอักษรและตัวเลข เช่น ประโยคสั้น ๆ ที่จำง่ายแต่คนอื่นเดาไม่ได้
-          </p>
-        )}
-        <button
-          className={`${btn} bg-indigo-600 text-white hover:bg-indigo-700`}
-          onClick={() => void create()}
-          disabled={keys.length === 0 || !pw || busy}
-        >
-          {busy ? '⏳ กำลังตรวจ key และเข้ารหัส...' : '🔐 ตรวจ key และเข้ารหัส'}
-        </button>
-        <ErrorBox message={error} />
-        {output && (
-          <div className="space-y-2 rounded-lg bg-emerald-50 p-3">
-            <p className="font-medium text-emerald-800">✅ เข้ารหัสสำเร็จ — ขั้นตอนสุดท้าย: นำข้อความนี้ไปใส่ในเว็บ</p>
-            <textarea readOnly value={output} className="h-20 w-full rounded-lg border border-emerald-200 bg-white p-2 font-mono text-xs" />
-            <button className={`${btn} bg-emerald-600 text-white hover:bg-emerald-700`} onClick={() => void copy()}>
-              {copied ? '✓ คัดลอกแล้ว' : '📋 คัดลอกข้อความ'}
-            </button>
-            <ul className="list-disc space-y-1 pl-5 text-xs text-emerald-900">
-              <li>
-                <b>วิธีง่ายสุด:</b> ส่งข้อความนี้ให้ Claude ในแชท (ส่งได้ปลอดภัย เพราะถูกล็อกแล้ว) — <b>แต่ห้ามส่งรหัสผ่านไปด้วย</b>
-              </li>
-              <li>
-                <b>หรือทำเองใน GitHub:</b> เปิด repo → Add file → Create new file → ตั้งชื่อ <code>public/shared-key.json</code> →
-                วางข้อความ → Commit changes (เว็บอัปเดตเองภายใน ~1 นาที)
-              </li>
-              <li>อยากเปลี่ยนรหัสผ่านหรือ key ภายหลัง ก็ทำขั้นตอนนี้ใหม่ แล้วแทนที่ไฟล์เดิม</li>
-            </ul>
-          </div>
-        )}
-      </div>
-    </details>
-  )
-}
-
-function GeminiSetup({
-  apiKey,
-  setApiKey,
-  shared,
-  usingShared,
-  setUseOwnKey,
+/** การตั้งค่าเสียง AI: เลือกโมเดล + โควตาส่วนกลางแบบ real-time */
+function AiPanel({
+  token,
   model,
   setModel,
   models,
@@ -538,11 +408,7 @@ function GeminiSetup({
   error,
   reload,
 }: {
-  apiKey: string
-  setApiKey: (k: string) => void
-  shared: SharedKey
-  usingShared: boolean
-  setUseOwnKey: (v: boolean) => void
+  token: string
   model: string
   setModel: (m: string) => void
   models: GeminiModel[]
@@ -550,57 +416,26 @@ function GeminiSetup({
   error: string
   reload: () => void
 }) {
-  const [show, setShow] = useState(false)
-  const usage = useGeminiUsage(model, usingShared ? shared.unlockedKeys : [])
+  const q = useQuota(token, status === 'ok')
   return (
     <div className={`${card} space-y-3`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold text-slate-700">✨ ตั้งค่าเสียง AI (Google AI Studio)</h3>
+        <h3 className="font-semibold text-slate-700">✨ เสียง AI (Gemini) — ผ่านระบบของโรงเรียน</h3>
         {status === 'ok' && (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">เชื่อมต่อแล้ว</span>
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">พร้อมใช้งาน</span>
         )}
-        {status === 'loading' && <span className="text-xs text-slate-500">กำลังตรวจสอบ API key...</span>}
+        {status === 'loading' && <span className="text-xs text-slate-500">⏳ กำลังเชื่อมต่อ...</span>}
       </div>
 
-      {usingShared ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 text-sm">
-          <span className="text-slate-700">
-            🔓 ใช้ key ที่ครูเตรียมไว้{shared.unlockedKeys.length > 1 && ` (${shared.unlockedKeys.length} key)`}
-          </span>
-          <div className="flex gap-2">
-            {status === 'error' && (
-              <button className={`${btn} bg-indigo-50 text-indigo-700 hover:bg-indigo-100`} onClick={reload}>
-                ลองใหม่
-              </button>
-            )}
+      {status === 'error' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex-1">
+            <ErrorBox message={error} />
           </div>
-        </div>
-      ) : (
-        <div className="flex gap-2">
-          <input
-            type={show ? 'text' : 'password'}
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value.trim())}
-            placeholder="วาง API key จาก AI Studio ที่นี่"
-            className={`${inputCls} flex-1 font-mono`}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <button className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`} onClick={() => setShow((s) => !s)}>
-            {show ? 'ซ่อน' : 'แสดง'}
+          <button className={`${btn} bg-indigo-50 text-indigo-700 hover:bg-indigo-100`} onClick={reload}>
+            ลองใหม่
           </button>
-          {status === 'error' && (
-            <button className={`${btn} bg-indigo-50 text-indigo-700 hover:bg-indigo-100`} onClick={reload}>
-              ลองใหม่
-            </button>
-          )}
         </div>
-      )}
-      <ErrorBox message={status === 'error' ? error : ''} />
-      {shared.file && (
-        <button className="text-xs text-indigo-600 hover:underline" onClick={() => setUseOwnKey(usingShared)}>
-          {usingShared ? 'ใช้ API key ของตัวเองแทน' : '← กลับไปใช้ key ที่ครูเตรียมไว้'}
-        </button>
       )}
 
       {status === 'ok' && (
@@ -617,65 +452,13 @@ function GeminiSetup({
       )}
 
       {status === 'ok' && (
-        <div
-          className={`rounded-lg p-3 text-sm ${usage.exhausted ? 'bg-red-50 text-red-700' : 'bg-indigo-50 text-indigo-900'}`}
-        >
-          {usage.exhausted ? (
-            <p className="font-medium">
-              ⛔ โควตาฟรีของวันนี้หมดแล้ว — ใช้ได้อีกครั้งเวลา {usage.resetAt} น. ระหว่างนี้ใช้ "เสียงเบราว์เซอร์" แทนได้
-            </p>
-          ) : (
-            <p>
-              📊 วันนี้ใช้เสียง AI ไปแล้ว <b className="text-base">{usage.count}</b> ครั้ง · โควตารีเซ็ตเวลา{' '}
-              {usage.resetAt} น.
-              {usage.keysTotal > 1 && (
-                <>
-                  {' '}
-                  · 🔑 key ที่ยังมีโควตา <b>{usage.keysLeft}</b>/{usage.keysTotal}
-                </>
-              )}
-            </p>
-          )}
-          <p className="mt-1 text-xs opacity-70">
-            นับเฉพาะเครื่องนี้และโมเดลที่เลือก — ถ้าใช้ key เดียวกันหลายเครื่อง ยอดรวมจริงจะมากกว่านี้ (ดูยอดรวมได้ใน AI Studio)
-          </p>
-        </div>
+        <QuotaPanel quota={q.quota} model={model} updatedAt={q.updatedAt} error={q.error} onRefresh={() => void q.refresh()} />
       )}
 
-      {!usingShared && (
-        <details open={status !== 'ok'} className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-          <summary className="cursor-pointer font-medium text-slate-700">วิธีขอ API key ฟรี (ไม่ต้องใช้บัตรเครดิต · 2 นาที)</summary>
-          <ol className="mt-2 list-decimal space-y-1.5 pl-5">
-            <li>
-              เข้า{' '}
-              <a
-                className="text-indigo-600 underline"
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noreferrer"
-              >
-                aistudio.google.com/apikey
-              </a>{' '}
-              แล้วล็อกอินด้วยบัญชี Google
-            </li>
-            <li>
-              กด <b>Create API key</b> แล้วคัดลอก key มาวางในช่องด้านบน
-            </li>
-          </ol>
-          <p className="mt-3 font-medium text-slate-700">ข้อควรรู้</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
-            <li>
-              แบบฟรีมี<b>โควตาจำกัดต่อนาทีและต่อวัน</b> ถ้าโควตาหมด โปรแกรมจะแจ้ง และสลับไปใช้ "เสียงเบราว์เซอร์" (ฟรีไม่จำกัด)
-              แทนได้
-            </li>
-            <li>ข้อความเดิมที่เคยสร้างแล้วจะไม่ส่งซ้ำ เพื่อประหยัดโควตา</li>
-            <li>แบบฟรี Google อาจนำข้อความไปใช้ปรับปรุงบริการ — อย่าใส่ข้อมูลส่วนตัวของนักเรียนในบท</li>
-            <li>key ถูกเก็บไว้ในเบราว์เซอร์ของเครื่องนี้เท่านั้น อย่าแชร์ key ในที่สาธารณะ</li>
-          </ul>
-        </details>
-      )}
-
-      <TeacherKeyTool />
+      <p className="text-xs text-slate-500">
+        ไม่ต้องใช้ API key · ทุกครั้งที่สร้างเสียง AI ระบบจะบันทึก ชื่อผู้ใช้ จำนวนตัวอักษร และโมเดลที่ใช้ ไว้ให้ครูดู ·
+        ถ้าโควตาหมด ใช้ "🔈 เสียงเบราว์เซอร์" (ฟรีไม่จำกัด) แทนได้
+      </p>
     </div>
   )
 }
@@ -902,7 +685,7 @@ function SingleMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
     setAiBusy(true)
     setAiError('')
     try {
-      const pcm = await geminiSpeak(gemini.apiKeys, gemini.model, state.text, geminiSettingsOf(state), setWait)
+      const pcm = await geminiSpeak(gemini.token, gemini.model, state.text, geminiSettingsOf(state), setWait)
       setAiResult(fromPcm(pcm, new Map()), signature)
     } catch (e) {
       setAiError((e as Error).message)
@@ -1084,7 +867,7 @@ function ScriptMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
 
   async function aiLine(line: ScriptLine) {
     if (line.pauseMs !== undefined) return silenceFloat(line.pauseMs)
-    return geminiSpeak(gemini.apiKeys, gemini.model, line.text, geminiSettingsOf(line.character!), setWait)
+    return geminiSpeak(gemini.token, gemini.model, line.text, geminiSettingsOf(line.character!), setWait)
   }
 
   async function generateAll() {
@@ -1140,7 +923,7 @@ function ScriptMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
     }
     setAiError('')
     try {
-      preview.play(toWav(await geminiSpeak(gemini.apiKeys, gemini.model, sample, geminiSettingsOf(c), setWait)))
+      preview.play(toWav(await geminiSpeak(gemini.token, gemini.model, sample, geminiSettingsOf(c), setWait)))
     } catch (e) {
       setAiError((e as Error).message)
     }
@@ -1384,21 +1167,14 @@ function ScriptMode({ engine, voices, gemini }: { engine: Engine; voices: Speech
 
 /* ---------- หน้าหลัก ---------- */
 
-export function VoiceOver({ shared }: { shared: SharedKey }) {
+export function VoiceOver({ token }: { token: string }) {
   const voices = useVoices()
   const [mode, setMode] = useLocalStorage<'single' | 'script'>('tts-mode', 'single')
   const [engine, setEngine] = useLocalStorage<Engine>('tts-engine', 'browser')
-  const [apiKey, setApiKey] = useLocalStorage('tts-gemini-key', '')
-  const [useOwnKey, setUseOwnKey] = useLocalStorage('tts-gemini-use-own-key', false)
-  const usingShared = shared.unlocked && !useOwnKey
-  const effectiveKeys = useMemo(
-    () => (usingShared ? shared.unlockedKeys : apiKey ? [apiKey] : []),
-    [usingShared, shared.unlockedKeys, apiKey],
-  )
   const [modelPref, setModelPref] = useLocalStorage('tts-gemini-model', '')
-  const g = useGeminiModels(effectiveKeys, engine === 'gemini')
+  const g = useGeminiModels(token, engine === 'gemini')
   const model = g.models.some((m) => m.id === modelPref) ? modelPref : (g.models[0]?.id ?? '')
-  const gemini: GeminiCtx = { apiKeys: effectiveKeys, model, ready: g.status === 'ok' && !!model }
+  const gemini: GeminiCtx = { token, model, ready: g.status === 'ok' && !!model }
   const hasThai = voices.some((v) => v.lang.toLowerCase().startsWith('th'))
 
   return (
@@ -1451,12 +1227,8 @@ export function VoiceOver({ shared }: { shared: SharedKey }) {
       </div>
 
       {engine === 'gemini' && (
-        <GeminiSetup
-          apiKey={apiKey}
-          setApiKey={setApiKey}
-          shared={shared}
-          usingShared={usingShared}
-          setUseOwnKey={setUseOwnKey}
+        <AiPanel
+          token={token}
           model={model}
           setModel={setModelPref}
           models={g.models}
