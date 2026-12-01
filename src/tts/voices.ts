@@ -39,17 +39,17 @@ export const GEMINI_VOICES: { name: string; desc: string; gender: 'ญ' | 'ช' 
 /** คำสั่งสไตล์การพูดของแต่ละรูปแบบเสียง (ภาษาอังกฤษ — โมเดลเข้าใจแม่นกว่า) */
 export const GEMINI_STYLE: Record<string, string> = {
   normal: '',
-  narrator: 'Read aloud as a calm, warm documentary narrator, at a slightly slow pace',
-  news: 'Read aloud as a clear, confident TV news anchor',
-  child: 'Read aloud in the voice of a cheerful young child',
-  elderly: 'Read aloud in the slow, gentle voice of an elderly person',
-  giant: 'Read aloud as a deep, menacing giant villain',
-  cartoon: 'Read aloud as a squeaky, hyperactive cartoon character',
-  robot: 'Read aloud as a flat, monotone robot',
-  excited: 'Read aloud with great excitement and energy',
-  soft: 'Whisper softly and sadly',
-  listening: 'Read aloud very slowly and clearly, pausing between phrases, for language learners',
-  fast: 'Read aloud quickly',
+  narrator: 'a calm, warm documentary narrator, at a slightly slow pace',
+  news: 'a clear, confident TV news anchor',
+  child: 'the voice of a cheerful young child',
+  elderly: 'the slow, gentle voice of an elderly person',
+  giant: 'a deep, menacing giant villain',
+  cartoon: 'a squeaky, hyperactive cartoon character',
+  robot: 'a flat, monotone robot',
+  excited: 'great excitement and energy',
+  soft: 'a soft, sad whisper',
+  listening: 'very slow and clear, pausing between phrases, for language learners',
+  fast: 'quick and lively pace',
 }
 
 /** ที่อยู่ไฟล์ตัวอย่างเสียง (สร้างล่วงหน้าด้วย scripts/generate-voice-samples.mjs — ฟังได้ฟรี ไม่ใช้โควตา) */
@@ -58,3 +58,23 @@ export const voiceSampleFile = (voice: string) => `voice-${voice}.mp3`
 export const styleSampleFile = (styleId: string) => `style-${styleId}.mp3`
 /** เสียงที่ใช้ทำตัวอย่างรูปแบบเสียง (ใช้เสียงเดียวกันทุกแบบ จะได้เทียบความต่างของสไตล์ได้) */
 export const STYLE_SAMPLE_VOICE = 'Kore'
+
+/**
+ * คำสั่งกำกับเสียงแบบแยกส่วนชัดเจน (บันทึกผู้กำกับ / บทพูด)
+ * เดิมใช้รูปแบบ "สไตล์:\nข้อความ" แล้วโมเดลอ่านคำสั่งออกเสียงไปด้วยบ่อยมาก (6 ใน 11 ครั้งที่ทดสอบ)
+ * รูปแบบนี้บอกโมเดลชัดว่าพูดเฉพาะส่วน TRANSCRIPT — ทดสอบด้วยการถอดเสียงแล้วไม่มีคำสั่งหลุดออกมา
+ * (ระบบหลังบ้านจะต่อท้ายด้วย ":\n" + ข้อความ จึงลงท้ายที่หัวข้อ TRANSCRIPT พอดี)
+ */
+export function directorNotes(style: string, note = '') {
+  const extra = note.trim().slice(0, 60)
+  return [
+    "### DIRECTOR'S NOTES",
+    `Style: ${style.trim() || 'natural, clear and friendly'}.${extra ? ` Extra direction: ${extra}.` : ''}`,
+    'Speak only the transcript below. Never say these notes out loud.',
+    '',
+    '### TRANSCRIPT',
+  ].join('\n')
+}
+
+/** prompt เต็มสำหรับส่งให้โมเดลเสียงโดยตรง (ใช้ในสคริปต์สร้างไฟล์ตัวอย่าง) */
+export const buildTtsPrompt = (style: string, text: string, note = '') => `${directorNotes(style, note)}:\n${text}`

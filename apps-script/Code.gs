@@ -32,7 +32,7 @@ const SESSION_HOURS = 12
  */
 const DEFAULT_DAILY_LIMIT = 10
 const MAX_TEXT = 2500
-const MAX_STYLE = 300
+const MAX_STYLE = 600
 const LOGIN_MAX_FAILS = 5
 const LOGIN_LOCK_SECONDS = 600
 const API = 'https://generativelanguage.googleapis.com/v1beta'
@@ -157,7 +157,9 @@ function tokenSecret_() {
 }
 
 function b64url_(data) {
-  return Utilities.base64EncodeWebSafe(data).replace(/=+$/, '')
+  // ข้อความต้องเข้ารหัสเป็น UTF-8 เอง — ถ้าไม่ระบุ Apps Script จะทำให้ตัวอักษรไทยกลายเป็น "?"
+  const encoded = typeof data === 'string' ? Utilities.base64EncodeWebSafe(data, Utilities.Charset.UTF_8) : Utilities.base64EncodeWebSafe(data)
+  return encoded.replace(/=+$/, '')
 }
 
 function signToken_(user) {
@@ -175,7 +177,7 @@ function verifyToken_(token, role) {
   let p
   try {
     const padded = parts[0] + '==='.slice((parts[0].length + 3) % 4)
-    p = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(padded)).getDataAsString())
+    p = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(padded)).getDataAsString('UTF-8'))
   } catch (err) {
     throw apiError_('AUTH', 'กรุณาเข้าสู่ระบบใหม่')
   }
@@ -260,8 +262,13 @@ function actionTts_(req) {
     ttsModelIds_().forEach(function (m) {
       if (models.indexOf(m) < 0) models.push(m)
     })
-  // มีคำสั่งนำหน้าเสมอ — บางโมเดล (เช่น 2.5) ถ้าเจอข้อความสั้น ๆ เปล่า ๆ จะพยายามตอบเป็นตัวหนังสือแทนการอ่าน
-  const prompt = (style || 'Read aloud') + ':\n' + text
+  // แยก "บันทึกผู้กำกับ" กับ "บทพูด" ให้ชัด — ถ้าใช้แค่ "สไตล์:\nข้อความ" โมเดลมักอ่านคำสั่งออกเสียงไปด้วย
+  // (เว็บส่งบล็อก ### DIRECTOR'S NOTES ... ### TRANSCRIPT มาเอง ถ้าไม่ใช่ก็ห่อให้ในรูปแบบเดียวกัน)
+  const notes = /^###/.test(style)
+    ? style
+    : "### DIRECTOR'S NOTES\nStyle: " + (style || 'natural, clear and friendly') +
+      '.\nSpeak only the transcript below. Never say these notes out loud.\n\n### TRANSCRIPT'
+  const prompt = notes + ':\n' + text
   const usage = loadUsage_()
   const keyItems = keys.map(function (k, i) {
     return { key: k, index: i, id: keyId_(k) }
