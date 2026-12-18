@@ -32,7 +32,7 @@ const SESSION_HOURS = 12
  */
 const DEFAULT_DAILY_LIMIT = 10
 const MAX_TEXT = 2500
-const MAX_STYLE = 600
+const MAX_STYLE = 200
 const LOGIN_MAX_FAILS = 5
 const LOGIN_LOCK_SECONDS = 600
 const API = 'https://generativelanguage.googleapis.com/v1beta'
@@ -284,13 +284,10 @@ function actionTts_(req) {
     ttsModelIds_().forEach(function (m) {
       if (models.indexOf(m) < 0) models.push(m)
     })
-  // แยก "บันทึกผู้กำกับ" กับ "บทพูด" ให้ชัด — ถ้าใช้แค่ "สไตล์:\nข้อความ" โมเดลมักอ่านคำสั่งออกเสียงไปด้วย
-  // (เว็บส่งบล็อก ### DIRECTOR'S NOTES ... ### TRANSCRIPT มาเอง ถ้าไม่ใช่ก็ห่อให้ในรูปแบบเดียวกัน)
-  const notes = /^###/.test(style)
-    ? style
-    : "### DIRECTOR'S NOTES\nStyle: " + (style || 'natural, clear and friendly') +
-      '.\nSpeak only the transcript below. Never say these notes out loud.\n\n### TRANSCRIPT'
-  const prompt = notes + ':\n' + text
+  // สไตล์เป็นแท็กสั้นในวงเล็บเหลี่ยม เช่น [whispering sadly] — ถ้าส่งเป็นประโยคคำสั่ง โมเดลมักอ่านออกเสียงไปด้วย
+  // (ทดสอบแล้วแท็กในวงเล็บไม่ถูกอ่าน) · ไม่มีสไตล์ก็ส่งแท็กกลาง ๆ เพราะบางโมเดลถ้าเจอข้อความเปล่า ๆ สั้น ๆ จะตอบเป็นตัวหนังสือ
+  const tag = /^\[[^\]]*\]$/.test(style) ? style : '[' + (style.replace(/[\[\]\n\r]+/g, ' ').trim() || 'natural, clear voice') + ']'
+  const prompt = tag + ':\n' + text
   const usage = loadUsage_()
   const keyItems = keys.map(function (k, i) {
     return { key: k, index: i, id: keyId_(k) }

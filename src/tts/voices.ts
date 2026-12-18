@@ -39,17 +39,17 @@ export const GEMINI_VOICES: { name: string; desc: string; gender: 'ญ' | 'ช' 
 /** คำสั่งสไตล์การพูดของแต่ละรูปแบบเสียง (ภาษาอังกฤษ — โมเดลเข้าใจแม่นกว่า) */
 export const GEMINI_STYLE: Record<string, string> = {
   normal: '',
-  narrator: 'a calm, warm documentary narrator, at a slightly slow pace',
-  news: 'a clear, confident TV news anchor',
-  child: 'the voice of a cheerful young child',
-  elderly: 'the slow, gentle voice of an elderly person',
-  giant: 'a deep, menacing giant villain',
-  cartoon: 'a squeaky, hyperactive cartoon character',
-  robot: 'a flat, monotone robot',
-  excited: 'great excitement and energy',
-  soft: 'a soft, sad whisper',
-  listening: 'very slow and clear, pausing between phrases, for language learners',
-  fast: 'quick and lively pace',
+  narrator: 'calm, warm narration',
+  news: 'confident news anchor',
+  child: 'cheerful child voice',
+  elderly: 'warm, kind grandparent voice, unhurried',
+  giant: 'deep, menacing villain voice',
+  cartoon: 'squeaky cartoon voice',
+  robot: 'flat robotic monotone',
+  excited: 'excited',
+  soft: 'whispering sadly',
+  listening: 'very slowly and clearly',
+  fast: 'quickly',
 }
 
 /** ที่อยู่ไฟล์ตัวอย่างเสียง (สร้างล่วงหน้าด้วย scripts/generate-voice-samples.mjs — ฟังได้ฟรี ไม่ใช้โควตา) */
@@ -60,21 +60,19 @@ export const styleSampleFile = (styleId: string) => `style-${styleId}.mp3`
 export const STYLE_SAMPLE_VOICE = 'Kore'
 
 /**
- * คำสั่งกำกับเสียงแบบแยกส่วนชัดเจน (บันทึกผู้กำกับ / บทพูด)
- * เดิมใช้รูปแบบ "สไตล์:\nข้อความ" แล้วโมเดลอ่านคำสั่งออกเสียงไปด้วยบ่อยมาก (6 ใน 11 ครั้งที่ทดสอบ)
- * รูปแบบนี้บอกโมเดลชัดว่าพูดเฉพาะส่วน TRANSCRIPT — ทดสอบด้วยการถอดเสียงแล้วไม่มีคำสั่งหลุดออกมา
- * (ระบบหลังบ้านจะต่อท้ายด้วย ":\n" + ข้อความ จึงลงท้ายที่หัวข้อ TRANSCRIPT พอดี)
+ * แท็กสไตล์สั้น ๆ ในวงเล็บเหลี่ยม เช่น "[whispering sadly]" — ไม่มีประโยคคำสั่ง
+ *
+ * ประวัติ: เคยส่งคำสั่งเป็นประโยค ("Whisper softly and sadly:" แล้วต่อมาเป็นบล็อก DIRECTOR'S NOTES)
+ * แต่ทดสอบแล้วโมเดล (โดยเฉพาะ 3.8-flash) อ่านคำสั่งเหล่านั้นออกเสียงบ่อย ส่วนแท็กในวงเล็บไม่ถูกอ่านเลย
+ * (ทดสอบ 3.8-flash / 3.8-flash-lite ทุกแบบ รวมถึงแท็กภาษาไทย) และยังคุมอารมณ์เสียงได้
+ * ระบบหลังบ้านจะต่อท้ายด้วย ":\n" + ข้อความ — สไตล์ "ปกติ" ก็ส่งแท็กกลาง ๆ ไป
+ * เพื่อไม่ให้หลังบ้านเวอร์ชันเก่าเติมคำว่า "Read aloud" ซึ่งอาจถูกอ่านออกเสียง
  */
-export function directorNotes(style: string, note = '') {
-  const extra = note.trim().slice(0, 60)
-  return [
-    "### DIRECTOR'S NOTES",
-    `Style: ${style.trim() || 'natural, clear and friendly'}.${extra ? ` Extra direction: ${extra}.` : ''}`,
-    'Speak only the transcript below. Never say these notes out loud.',
-    '',
-    '### TRANSCRIPT',
-  ].join('\n')
+export function styleTag(style: string, note = '') {
+  const clean = (x: string) => x.replace(/[[\]\n\r]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const parts = [clean(style) || 'natural, clear voice', clean(note).slice(0, 60)].filter(Boolean)
+  return `[${parts.join(', ')}]`
 }
 
-/** prompt เต็มสำหรับส่งให้โมเดลเสียงโดยตรง (ใช้ในสคริปต์สร้างไฟล์ตัวอย่าง) */
-export const buildTtsPrompt = (style: string, text: string, note = '') => `${directorNotes(style, note)}:\n${text}`
+/** prompt เต็มสำหรับส่งให้โมเดลเสียงโดยตรง (รูปแบบเดียวกับที่หลังบ้านสร้าง — ใช้ในสคริปต์สร้างไฟล์ตัวอย่าง) */
+export const buildTtsPrompt = (style: string, text: string, note = '') => `${styleTag(style, note)}:\n${text}`

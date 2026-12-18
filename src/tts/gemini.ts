@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { BackendError, MODEL_USED_EVENT, QUOTA_EVENT, callBackend, type QuotaSummary } from '../api/backend'
 import { encodeWav } from './recorder'
 import { splitText } from './speech'
-import { GEMINI_STYLE, directorNotes } from './voices'
+import { GEMINI_STYLE, styleTag } from './voices'
 
 export { GEMINI_STYLE, GEMINI_VOICES } from './voices'
 
@@ -46,7 +46,7 @@ function parseChoice(choice: string) {
 
 /** บล็อกคำสั่งกำกับเสียง — ระบบหลังบ้านต่อท้ายด้วย ":\n" + ข้อความ */
 function styleOf(s: GeminiSettings) {
-  return directorNotes(GEMINI_STYLE[s.styleId ?? ''] ?? '', s.styleNote ?? '')
+  return styleTag(GEMINI_STYLE[s.styleId ?? ''] ?? '', s.styleNote ?? '')
 }
 
 function base64ToBytes(b64: string) {
