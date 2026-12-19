@@ -32,7 +32,7 @@ const SESSION_HOURS = 12
  */
 const DEFAULT_DAILY_LIMIT = 10
 const MAX_TEXT = 2500
-const MAX_STYLE = 600
+const MAX_STYLE = 200
 const LOGIN_MAX_FAILS = 5
 const LOGIN_LOCK_SECONDS = 600
 const API = 'https://generativelanguage.googleapis.com/v1beta'
@@ -103,6 +103,28 @@ function actionTeacherLogin_(req) {
   clearLoginFails_('t:' + username.toLowerCase())
   const user = { role: 'teacher', email: 'teacher', name: 'ครู (' + expectedUser + ')', cls: '' }
   return { ok: true, token: signToken_(user), user: user }
+}
+
+/** อีเมล → ชื่อและชั้น ของนักเรียนทุกคน (ใช้แสดงในแดชบอร์ดครู) */
+function studentRoster_() {
+  const roster = { teacher: { name: 'ครู (' + (PropertiesService.getScriptProperties().getProperty('TEACHER_USER') || '') + ')', cls: '' } }
+  SpreadsheetApp.getActiveSpreadsheet()
+    .getSheets()
+    .forEach(function (sheet) {
+      if (/^AI_/i.test(sheet.getName())) return
+      const last = sheet.getLastRow()
+      if (last < STUDENT_FIRST_ROW) return
+      const width = Math.max(COL_PREFIX, COL_NAME, COL_EMAIL)
+      sheet
+        .getRange(STUDENT_FIRST_ROW, 1, last - STUDENT_FIRST_ROW + 1, width)
+        .getDisplayValues()
+        .forEach(function (row) {
+          const email = String(row[COL_EMAIL - 1]).trim().toLowerCase()
+          if (email.indexOf('@') < 0) return
+          roster[email] = { name: (String(row[COL_PREFIX - 1]).trim() + ' ' + String(row[COL_NAME - 1]).trim()).trim(), cls: sheet.getName() }
+        })
+    })
+  return roster
 }
 
 /** หาข้อมูลนักเรียนจากอีเมล ในทุกแท็บที่ไม่ได้ขึ้นต้นด้วย AI_ */
@@ -262,13 +284,10 @@ function actionTts_(req) {
     ttsModelIds_().forEach(function (m) {
       if (models.indexOf(m) < 0) models.push(m)
     })
-  // แยก "บันทึกผู้กำกับ" กับ "บทพูด" ให้ชัด — ถ้าใช้แค่ "สไตล์:\nข้อความ" โมเดลมักอ่านคำสั่งออกเสียงไปด้วย
-  // (เว็บส่งบล็อก ### DIRECTOR'S NOTES ... ### TRANSCRIPT มาเอง ถ้าไม่ใช่ก็ห่อให้ในรูปแบบเดียวกัน)
-  const notes = /^###/.test(style)
-    ? style
-    : "### DIRECTOR'S NOTES\nStyle: " + (style || 'natural, clear and friendly') +
-      '.\nSpeak only the transcript below. Never say these notes out loud.\n\n### TRANSCRIPT'
-  const prompt = notes + ':\n' + text
+  // สไตล์เป็นแท็กสั้นในวงเล็บเหลี่ยม เช่น [whispering sadly] — ถ้าส่งเป็นประโยคคำสั่ง โมเดลมักอ่านออกเสียงไปด้วย
+  // (ทดสอบแล้วแท็กในวงเล็บไม่ถูกอ่าน) · ไม่มีสไตล์ก็ส่งแท็กกลาง ๆ เพราะบางโมเดลถ้าเจอข้อความเปล่า ๆ สั้น ๆ จะตอบเป็นตัวหนังสือ
+  const tag = /^\[[^\]]*\]$/.test(style) ? style : '[' + (style.replace(/[\[\]\n\r]+/g, ' ').trim() || 'natural, clear voice') + ']'
+  const prompt = tag + ':\n' + text
   const usage = loadUsage_()
   const keyItems = keys.map(function (k, i) {
     return { key: k, index: i, id: keyId_(k) }
@@ -543,12 +562,19 @@ function actionTeacherData_(req) {
   const rows = last > 1 ? sheet.getRange(2, 1, last - 1, 8).getValues() : []
   const today = quotaDay_()
   const students = {}
+  // ชื่อ/ชั้นล่าสุดจาก Sheet รายชื่อ (แถวเก่าใน AI_Log อาจบันทึกชื่อไทยเป็น "???" จากบัคเวอร์ชันก่อน)
+  const roster = studentRoster_()
+  const nameOf = function (r) {
+    const info = roster[String(r[1]).trim().toLowerCase()]
+    return info ? info : { name: String(r[2]), cls: String(r[3]) }
+  }
   rows.forEach(function (r) {
     const email = String(r[1])
+    const who = nameOf(r)
     const s = students[email] || {
       email: email,
-      name: String(r[2]),
-      cls: String(r[3]),
+      name: who.name,
+      cls: who.cls,
       count: 0,
       chars: 0,
       todayCount: 0,
@@ -572,7 +598,8 @@ function actionTeacherData_(req) {
     .reverse()
     .map(function (r) {
       const when = r[0] instanceof Date ? r[0] : new Date(r[0])
-      return { time: when.toISOString(), email: String(r[1]), name: String(r[2]), cls: String(r[3]), model: String(r[4]), voice: String(r[5]), chars: Number(r[6]) || 0, key: String(r[7]) }
+      const who = nameOf(r)
+      return { time: when.toISOString(), email: String(r[1]), name: who.name, cls: who.cls, model: String(r[4]), voice: String(r[5]), chars: Number(r[6]) || 0, key: String(r[7]) }
     })
   return {
     ok: true,
