@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ขนมชั้น</title>
-<meta name="claude:search" content="ขนมชั้น (Khanom Chan) is a relaxed one-tap stacking game for iPhone, in Thai. Tap to drop each sliding layer of a smiling Thai layered dessert; overhang is cut off, and perfect drops play notes and make the layer grow back. Bright illustrated village that turns to night as the tower rises. Similar to Stack or tower-building casual games.">
+<meta name="claude:search" content="ขนมชั้น (Khanom Chan) is a relaxed one-tap stacking game for iPhone, in Thai. Tap to drop each sliding layer of a smiling Thai layered dessert; overhang is cut off, and perfect drops play notes and make the layer grow back. Every five layers a quick English vocabulary question with spoken words and three levels rewards a bigger layer, and a word review ends each round. Bright illustrated village that turns to night as the tower rises. Similar to Stack or tower-building casual games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffc64a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,6 +33,18 @@ button:focus-visible{outline:3px solid #0b6b63;outline-offset:3px}
 .go{display:block;width:100%;min-height:56px;margin-top:14px;border-radius:18px;background:#e0355b;color:#fff;font-size:21px;box-shadow:0 5px 0 #a51d3e}
 .go:active{transform:translateY(4px);box-shadow:0 1px 0 #a51d3e}
 #snd{position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 12px);right:max(12px,env(safe-area-inset-right));width:48px;height:48px;border-radius:50%;background:#fffaf0;color:#4a1f14;display:grid;place-items:center;padding:0}
+fieldset{border:0;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+legend{padding:0;margin:0 auto 6px;font-size:15px}
+fieldset button{min-height:44px;border-radius:14px;background:#f6e3c4;color:#4a1f14;font-size:15px;padding:0 2px}
+fieldset button[aria-pressed=true]{background:#1f7a45;color:#fff}
+#ask{font-size:30px;font-weight:700;line-height:1.35;display:inline-flex;align-items:center;gap:8px;background:none;color:inherit;min-height:48px;padding:0 6px;border-radius:14px}
+#opts{display:grid;gap:8px;margin-top:8px}
+#opts button{min-height:50px;border-radius:16px;background:#f6e3c4;color:#4a1f14;font-size:19px;padding:4px 12px}
+#opts .yes{background:#1f7a45;color:#fff}#opts .no{background:#e0355b;color:#fff}
+#words{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+#words button{min-height:44px;border-radius:14px;background:#dff0d6;color:#4a1f14;font-size:15px;padding:2px 12px}
+#words .no{background:#ffd5dc}
+.alt{background:none;color:inherit;min-height:44px;margin-top:8px;font-size:16px;text-decoration:underline;text-underline-offset:4px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -44,8 +56,9 @@ button:focus-visible{outline:3px solid #0b6b63;outline-offset:3px}
   <p id="best"></p>
 </header>
 <button id="snd" aria-label="เสียง" aria-pressed="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="off" d="M17 9.5l5 5M22 9.5l-5 5" hidden/></svg></button>
-<section id="start"><div><p>แตะจอเพื่อวางขนมให้ตรงชั้น<br>วางเป๊ะติดกัน ขนมจะใหญ่ขึ้น</p><button class="go" id="play">เริ่มเล่น</button></div></section>
-<section id="over" hidden><div><p id="rank"></p><p id="note"></p><button class="go" id="again">เล่นอีกครั้ง</button></div></section>
+<section id="start"><div><p>แตะจอเพื่อวางขนมให้ตรงชั้น<br>วางเป๊ะติดกัน ขนมจะใหญ่ขึ้น</p><fieldset id="levels"><legend>คำศัพท์อังกฤษ</legend></fieldset><button class="go" id="play">เริ่มเล่น</button></div></section>
+<section id="quiz" hidden><div><p id="hint"></p><button id="ask"></button><div id="opts"></div><button class="go" id="next" hidden>ไปต่อ</button></div></section>
+<section id="over" hidden><div><p id="rank"></p><p id="note"></p><div id="words"></div><button class="go" id="again">เล่นอีกครั้ง</button><button class="alt" id="change">เปลี่ยนระดับคำศัพท์</button></div></section>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
@@ -57,8 +70,27 @@ const speed=n=>Math.min(6.6,3+n*.055);
 const RANKS=[[0,'เพิ่งตั้งเตา'],[8,'ลูกมือในครัว'],[16,'คนทำขนมตัวจริง'],[28,'เจ้าอร่อยประจำตลาด'],[45,'ปรมาจารย์ขนมชั้น'],[70,'ตำนานขนมเสียดฟ้า']];
 const FLAVOURS=[['#35a35a','#a6dd9a'],['#ec5f86','#ffd0d8'],['#3f73d1','#b9d4fb'],['#f0932b','#ffe09a'],['#8a4b2d','#e8bd8d']];
 const SKY=[[0,'#ffc64a','#ffe9a8'],[14,'#ff9f7a','#ffdcae'],[28,'#5cc6d6','#d8f3e6'],[46,'#2b6f9e','#f3a987'],[66,'#10274d','#2f5f8a'],[100,'#070f26','#17375f']];
+// ---- English words: edit freely. Wrong choices come from the same row. ----
+const ASK_EVERY=5,REWARD=.7;
+const LEVELS=[
+  {name:'ง่าย',rows:[
+    'rice ข้าว|water น้ำ|market ตลาด|kitchen ห้องครัว|banana กล้วย|friend เพื่อน|school โรงเรียน|teacher ครู|house บ้าน|moon ดวงจันทร์',
+    'eat กิน|sleep นอน|run วิ่ง|read อ่าน|write เขียน|cook ทำอาหาร|swim ว่ายน้ำ|sing ร้องเพลง|buy ซื้อ|open เปิด',
+    'sweet หวาน|big ใหญ่|small เล็ก|hot ร้อน|cold เย็น|happy มีความสุข|tired เหนื่อย|hungry หิว|fast เร็ว|new ใหม่']},
+  {name:'กลาง',rows:[
+    'ingredient ส่วนผสม|recipe สูตรอาหาร|dessert ของหวาน|neighbour เพื่อนบ้าน|weather สภาพอากาศ|journey การเดินทาง|village หมู่บ้าน|health สุขภาพ|knowledge ความรู้|customer ลูกค้า',
+    'borrow ยืม|choose เลือก|explain อธิบาย|forget ลืม|protect ปกป้อง|improve ปรับปรุง|invite เชิญ|decide ตัดสินใจ|share แบ่งปัน|practise ฝึกฝน',
+    'delicious อร่อย|careful ระมัดระวัง|polite สุภาพ|famous มีชื่อเสียง|empty ว่างเปล่า|dangerous อันตราย|quiet เงียบ|difficult ยาก|proud ภูมิใจ|honest ซื่อสัตย์']},
+  {name:'ยาก',rows:[
+    'achievement ความสำเร็จ|environment สิ่งแวดล้อม|opportunity โอกาส|tradition ประเพณี|advantage ข้อได้เปรียบ|evidence หลักฐาน|behaviour พฤติกรรม|solution ทางแก้ปัญหา|influence อิทธิพล|consequence ผลที่ตามมา',
+    'encourage ให้กำลังใจ|persuade โน้มน้าว|preserve อนุรักษ์|predict ทำนาย|hesitate ลังเล|accomplish ทำให้สำเร็จ|reduce ลดลง|compare เปรียบเทียบ|recommend แนะนำ|investigate สืบสวน',
+    'reliable เชื่อถือได้|fragile แตกง่าย|generous ใจกว้าง|ancient โบราณ|essential จำเป็น|curious อยากรู้อยากเห็น|efficient มีประสิทธิภาพ|obvious ชัดเจน|patient อดทน|confident มั่นใจ']},
+  {name:'ไม่ฝึก',rows:[]}
+].map(l=>({...l,rows:l.rows.map(r=>r.split('|').map(w=>{const i=w.indexOf(' ');return{en:w.slice(0,i),th:w.slice(i+1)}}))}));
 // ---- state ----
 let W,Ht,S,mode='start',tower,cur,combo=0,camY=0,zoom=1,skyN=0,bits=[],rings=[],words=[],t=0,overAt=0;
+let asked=[],q=null,quizAt=0,level=Math.min(3,+(store.get('level')??0)||0),missed;
+try{missed=new Set(JSON.parse(store.get('missed'))||[])}catch{missed=new Set()}
 let best=+store.get('best')||0,sound=store.get('sound')!=='0';
 const colour=n=>{const f=FLAVOURS[Math.floor(n/6)%FLAVOURS.length];return f[n%2]};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -68,10 +100,10 @@ function reset(){tower=[{x:0,z:0,w:SIZE,d:SIZE,c:'#35a35a'}];combo=0;bits=[];rin
 function spawn(){const p=tower.at(-1),n=tower.length,a=n%2?'x':'z';cur={x:p.x,z:p.z,w:p.w,d:p.d,c:colour(n),a,dir:1};cur[a]=p[a]-RANGE}
 function show(){
   $('title').hidden=$('start').hidden=true;$('start').hidden=$('title').hidden=mode!=='start';
-  $('score').hidden=mode==='start';$('over').hidden=mode!=='over';$('score').textContent=count();
-  $('best').textContent=mode==='play'?'':best?'สถิติ '+best+' ชั้น':'';
+  $('score').hidden=mode==='start';$('over').hidden=mode!=='over';$('quiz').hidden=mode!=='quiz';$('score').textContent=count();
+  $('best').textContent=mode==='play'||mode==='quiz'?'':best?'สถิติ '+best+' ชั้น':'';
 }
-function begin(){reset();mode='play';show()}
+function begin(){asked=[];q=null;reset();mode='play';show()}
 function end(){
   mode='over';overAt=performance.now();
   const n=count(),record=n>best;
@@ -79,8 +111,53 @@ function end(){
   $('rank').textContent=RANKS.filter(r=>n>=r[0]).at(-1)[1];
   const next=RANKS.find(r=>r[0]>n);
   $('note').textContent=record?'สถิติใหม่! '+n+' ชั้น':next?'อีก '+(next[0]-n)+' ชั้น ได้เป็น'+next[1]:'สูงสุดขอบฟ้าแล้ว';
+  const right=asked.filter(a=>a.ok).length;
+  if(asked.length)$('note').textContent+=' · ศัพท์ถูก '+right+'/'+asked.length;
+  const seen=new Map();for(const a of [...asked].sort((a,b)=>a.ok-b.ok))if(!seen.has(a.en))seen.set(a.en,a);
+  $('words').replaceChildren(...[...seen.values()].slice(0,6).map(a=>{const b=button(a.en+' '+a.th,()=>say(a.en));b.className=a.ok?'':'no';b.setAttribute('aria-label','ฟังคำว่า '+a.en);return b}));
   show();thud();
 }
+// ---- English questions ----
+const button=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function say(text){
+  if(!sound||!window.speechSynthesis)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.85;
+    const v=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang));u.voice=v.find(v=>/US/i.test(v.lang)&&/Samantha|Ava|Google/.test(v.name))||v.find(v=>/US/i.test(v.lang)&&v.default)||null;
+    speechSynthesis.speak(u)}catch{}
+}
+function quiz(){
+  const rows=LEVELS[level].rows,all=rows.flat(),recent=asked.slice(-2).map(a=>a.en);
+  const again=all.filter(w=>missed.has(w.en)&&!recent.includes(w.en));
+  const fresh=all.filter(w=>!asked.some(a=>a.en===w.en));
+  const pool=again.length&&(Math.random()<.5||!fresh.length)?again:fresh.length?fresh:all.filter(w=>!recent.includes(w.en));
+  const w=pool[Math.floor(Math.random()*pool.length)],row=rows.find(r=>r.includes(w)),toThai=asked.length%2===0;
+  q={w,done:false};mode='quiz';quizAt=performance.now();
+  $('hint').textContent=toThai?'คำนี้แปลว่าอะไร':'ภาษาอังกฤษคือคำไหน';
+  $('ask').textContent=toThai?w.en:w.th;$('ask').lang=toThai?'en':'th';
+  if(toThai)$('ask').insertAdjacentHTML('beforeend','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1f7a45" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1f7a45"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>');
+  $('ask').onclick=()=>{if(toThai||q?.done)say(w.en)};
+  $('next').hidden=true;
+  $('opts').replaceChildren(...shuffle([w,...shuffle(row.filter(o=>o!==w)).slice(0,2)]).map(o=>{const b=button(toThai?o.th:o.en,()=>answer(o,b));b.dataset.en=o.en;b.lang=toThai?'th':'en';return b}));
+  show();if(toThai)say(w.en);
+}
+function answer(o,b){
+  if(!q||q.done||performance.now()-quizAt<400)return; // ignores the tap that was meant for the cake
+  const w=q.w,ok=o===w,mine=q;q.done=true;asked.push({...w,ok});
+  ok?missed.delete(w.en):missed.add(w.en);store.set('missed',JSON.stringify([...missed]));
+  for(const x of $('opts').children)if(x.dataset.en===w.en)x.className='yes';
+  say(w.en);
+  if(ok){
+    const p=tower.at(-1);p.w=Math.min(SIZE,p.w+REWARD);p.d=Math.min(SIZE,p.d+REWARD);p.pop=t;
+    const y=tower.length*H;rings.push({...p,y,t:0});words.push({text:'Great!',x:p.x,z:p.z,y:y+1,t:0});
+    pluck(5);pluck(7,.09);pluck(9,.18);setTimeout(()=>{if(q===mine)resume()},1100);
+  }else{b.className='no';$('hint').textContent=w.en+' = '+w.th;$('next').hidden=false}
+}
+function resume(){if(mode!=='quiz')return;q=null;mode='play';spawn();show()}
+$('next').onclick=resume;
+function levels(){$('levels').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===level))}
+LEVELS.forEach((l,i)=>$('levels').append(button(l.name,()=>{level=i;store.set('level',i);levels()})));levels();
+$('change').onclick=()=>{reset();mode='start';show()};
 function drop(){
   if(mode!=='play')return;
   const p=tower.at(-1),a=cur.a,k=a==='x'?'w':'d',y=tower.length*H;
@@ -98,6 +175,7 @@ function drop(){
     bits.push({...b,y,vy:0,v:s*1.6,back:s<0});pluck(0);
   }
   cur.pop=t;tower.push(cur);show();spawn();
+  if(LEVELS[level].rows.length&&count()%ASK_EVERY===0)quiz();
 }
 // ---- sound: ranat-like plucks on a five-note scale ----
 let ac;
@@ -181,7 +259,7 @@ function draw(){
   sky();scenery();table();
   const bit=b=>box(b,b.y,'sad'),n=tower.length;
   bits.filter(b=>b.back).forEach(bit);
-  const mood=mode==='over'?'happy':combo?'happy':'calm';
+  const mood=mode==='over'||q?.done&&asked.at(-1)?.ok?'happy':combo?'happy':'calm';
   tower.forEach((b,i)=>{const y=P(0,i*H,0)[1];if(y>-200&&y<Ht+S*4)box(b,i*H,i===n-1&&b.w>.35?mood:0)});
   bits.filter(b=>!b.back).forEach(bit);
   for(const r of rings){const e=r.t/.6,w=r.w+e*1.6,d=r.d+e*1.6;g.globalAlpha=1-e;g.strokeStyle='#fffdf2';g.lineWidth=S*.13*(1-e)+1;const a=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>P(r.x+i*w/2,r.y,r.z+j*d/2));g.beginPath();a.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.stroke();g.globalAlpha=1}
@@ -192,8 +270,8 @@ function draw(){
 function step(dt){
   t+=dt;
   const h=tower.length*H,over=mode==='over',ease=1-Math.exp(-dt*(over?2.5:5));
-  camY+=((over?0:Math.max(0,h-2.2))-camY)*ease;
-  zoom+=((over?Math.min(.85,Ht*.3/((h+1)*S)):mode==='start'?.9:1)-zoom)*ease;
+  camY+=((over?-Ht*.1/(S*zoom):Math.max(0,h-2.2))-camY)*ease;
+  zoom+=((over?Math.min(.85,Ht*.24/((h+1)*S)):mode==='start'?.9:1)-zoom)*ease;
   skyN+=(count()-skyN)*(1-Math.exp(-dt*1.5));
   if(cur&&mode==='play'){
     const a=cur.a,c=tower.at(-1)[a];cur[a]+=cur.dir*speed(tower.length)*dt;
@@ -207,22 +285,22 @@ function step(dt){
 let last=0;
 function frame(now){step(Math.min(.04,(now-last)/1000||0));last=now;draw();requestAnimationFrame(frame)}
 // ---- input ----
-const act=()=>{wake();if(mode==='play')drop();else if(mode==='start'||performance.now()-overAt>700)begin()};
+const act=()=>{wake();if(mode==='play')drop();else if(mode==='start'||mode==='over'&&performance.now()-overAt>700)begin()};
 cv.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0&&mode==='play')act()});
 addEventListener('pointerup',wake); // iOS unlocks audio on release, not on press
 addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 addEventListener('contextmenu',e=>e.preventDefault());
-$('play').onclick=$('again').onclick=act;
-addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();act()}});
+$('play').onclick=$('again').onclick=()=>{act();say(' ')}; // iOS allows later speech once a tap has spoken
+addEventListener('keydown',e=>{if(mode==='quiz'&&!e.repeat&&/^[123]$/.test(e.key))$('opts').children[e.key-1]?.click();if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();act()}});
 function mute(){$('snd').setAttribute('aria-pressed',sound);$('on').toggleAttribute('hidden',!sound);$('off').toggleAttribute('hidden',sound)}
-$('snd').onclick=()=>{sound=!sound;store.set('sound',sound?1:0);mute();wake();pluck(2);$('snd').blur()};
+$('snd').onclick=()=>{sound=!sound;store.set('sound',sound?1:0);mute();if(!sound)window.speechSynthesis?.cancel();wake();pluck(2);$('snd').blur()};
 addEventListener('resize',size);
 // ---- start (keeps a running game if the page is updated) ----
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({mode,tower,cur,combo}));
+hot?.snapshot?.(()=>({mode,tower,cur,combo,asked}));
 function start(d){
   size();reset();mute();
-  if(d?.mode==='play'&&d.tower?.length&&d.cur){mode='play';({tower,cur,combo}=d);tower.forEach(b=>delete b.pop)}
+  if((d?.mode==='play'||d?.mode==='quiz')&&d.tower?.length&&d.cur){mode='play';({tower,cur,combo}=d);asked=d.asked||[];if(d.mode==='quiz')spawn();tower.forEach(b=>delete b.pop)}
   show();requestAnimationFrame(frame);
 }
 hot?.ready?hot.ready(start):start(hot?.data);
