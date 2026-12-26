@@ -121,6 +121,9 @@ h2{margin:0;font-size:25px;font-weight:700;text-align:center;line-height:1.5}
 @keyframes petal{0%{transform:translate(0,-10px) rotate(0);opacity:0}10%{opacity:.9}50%{transform:translate(-46px,190px) rotate(200deg)}90%{opacity:.8}100%{transform:translate(20px,400px) rotate(420deg);opacity:0}}
 [data-sky=night] #amb i{top:auto;bottom:18%;width:6px;height:6px;border-radius:50%;background:#ffe98f;animation-name:firefly;animation-timing-function:ease-in-out}
 @keyframes firefly{0%,100%{transform:translate(0,0);opacity:0}25%{transform:translate(18px,-26px);opacity:1}50%{transform:translate(-10px,-44px);opacity:.25}75%{transform:translate(14px,-66px);opacity:1}}
+@media(max-height:600px) and (orientation:portrait){#bubble{padding:7px 14px 8px}#counter{height:66px}#plate{height:76px}#line.long{line-height:1.25}#line.long~#tools button{min-height:36px}#grid button{height:44px}#grid{gap:6px}}
+@media(orientation:landscape) and (max-height:500px){#app{max-width:none;display:grid;grid-template:auto 26px minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}header,#awning{grid-column:1/-1}header{padding-block:2px;padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}#scene{grid-area:3/1}#counter{grid-area:4/1;height:62px}#plate{height:74px}
+#panel{grid-area:3/2/5/3;overflow-y:auto;padding:8px max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 10px) 14px;margin-top:-14px;padding-top:22px}#grid{grid-template-columns:repeat(6,minmax(0,1fr))}#grid button{height:48px}#line{font-size:16px}#line.long{font-size:15px;line-height:1.25}#bubble{padding:6px 14px}#tools button{min-height:36px}h1{font-size:28px;line-height:1.6}#hint{margin-bottom:4px}.say{min-height:46px;margin-top:6px}.go{min-height:46px;margin-top:8px}#levels button{min-height:50px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -493,6 +496,7 @@ function render(){
     if(isFinite(k)&&k>.2&&k<5)glide.push(anim(G,[{transform:`translateY(${dy}px) scale(${k})`},{transform:'none'}],o))}
   if(key!==lastKey&&S.screen==='end')setTimeout(()=>{const b=box(G);burst(b,['star','heart','dot'],18,130)},350);
   lastKey=key;
+  store.set('run',S.screen==='play'?JSON.stringify(S):''); // iPhones reload pages in the background: carry on where the day stopped
 }
 // ---- drawing ----
 const el=(tag,cls,text,fn)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(fn)e.onclick=fn;return e};
@@ -530,7 +534,7 @@ function paint(first){
       pals.forEach(i=>{const [n,h]=GUEST_NAME[i],b=el('button','',null,()=>say(n,1,true));b.innerHTML=guest(i,'calm');b.append(el('span','',n),el('small','',h));G.append(b)});P.append(el('p','mid','แตะเพื่อฟังคำอ่าน'),G)}
     t.forEach(x=>P.append(el('p','mid note',x)));P.append(el('button','go',day>1?'พร้อมแล้ว':'เปิดร้าน',()=>{wake();startDay()}));return;
   }
-  const [en,th]=heard(),hidden=q.hide&&!S.said;
+  const [en,th]=heard(),hidden=q.hide&&sound&&!S.said;
   setLine(hidden?'ฟังแล้วหยิบให้ครบ':en);$('line').className=!hidden&&en.length>70?'long':'';$('thai').textContent=S.showTh||S.done?th:'';$('thai').hidden=!$('thai').textContent;
   $('tr').textContent=hidden?'ดูข้อความ':'แปล';$('tr').hidden=S.showTh||S.done;
   if(q.price)$('tag').textContent=q.price+' บาท';
@@ -551,7 +555,9 @@ $('snd').onclick=()=>{sound=!sound;store.set('sound',sound?1:0);if(!sound)window
 addEventListener('pointerup',wake);addEventListener('contextmenu',e=>e.preventDefault());
 $('amb').innerHTML=[6,22,41,63,80,93].map((x,i)=>`<i style="left:${x}%;animation-delay:${-i*2.3}s;animation-duration:${10+i%3*2}s"></i>`).join('');
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
-function boot(d){if(d?.screen==='play'&&d.steps){S=d;S.leaving=false}render();if(S.done)timer=setTimeout(next,1200)}
+function boot(d){
+  if(!d)try{d=JSON.parse(store.get('run'))}catch{}
+  if(d?.screen==='play'&&d.steps){S=d;S.leaving=false}render();if(S.done)timer=setTimeout(next,1200)}
 hot?.ready?hot.ready(boot):boot(hot?.data);
 if(self===top&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
