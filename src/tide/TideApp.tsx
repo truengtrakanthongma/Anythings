@@ -4,8 +4,8 @@ import Calendar from './Calendar.tsx'
 import Chart from './Chart.tsx'
 import { SCHOOL_NAME } from './constants.ts'
 import {
-  calibrate, clock, cm, DAY, dayFull, dayShort, type Entry, extraAt, extremes, HOUR, metres, MIN, relDay, series,
-  type Span, spansAbove, startOfDay, type Surge, tideAt,
+  calibrate, clock, cm, DAY, dayFull, dayShort, departureAt, type Entry, extremes, HOUR, levelAt, metres, MIN, relDay, series,
+  type Span, spansAbove, startOfDay, type Surge,
 } from './engine.ts'
 import Log from './Log.tsx'
 import { fetchSurge } from './noaa.ts'
@@ -14,7 +14,7 @@ import { fetchSurge } from './noaa.ts'
 const NEAR = 0.1
 const PREVIEW = import.meta.env.MODE === 'preview'
 
-/** ค่าที่ครูแชร์มากับลิงก์ เช่น tide.html#t=0.95&lag=30 */
+/** ค่าที่ครูแชร์มากับลิงก์ เช่น tide.html#t=2.85&lag=30 */
 function fromLink() {
   const q = new URLSearchParams(location.hash.slice(1))
   const t = Number(q.get('t'))
@@ -74,14 +74,14 @@ export default function TideApp() {
 
   const week = useMemo(() => series(today - DAY, today + 9 * DAY, wind), [today, wind])
   const turns = useMemo(() => extremes(week), [week])
-  const level = tideAt(now) + extraAt(now, wind)
-  const rate = tideAt(now + 30 * MIN) + extraAt(now + 30 * MIN, wind) - tideAt(now - 30 * MIN) - extraAt(now - 30 * MIN, wind)
+  const level = levelAt(now, wind)
+  const rate = levelAt(now + 30 * MIN, wind) - levelAt(now - 30 * MIN, wind)
   const next = turns.filter((x) => x.t > now)
   const high = next.find((x) => x.high)!
   const low = next.find((x) => !x.high)!
   const lowAfter = next.find((x) => !x.high && x.t > high.t)!
 
-  // เวลาที่โรงเรียน = เวลาที่ปากน้ำ + เวลาเดินทางของน้ำ
+  // เวลาที่โรงเรียน = เวลาที่เกาะมัตโพน + เวลาเดินทางของน้ำ
   const floods = useMemo<Span[]>(
     () => (limit === null ? [] : spansAbove(week, limit).map((s) => ({ ...s, start: s.start + lag * MIN, end: s.end + lag * MIN, peakT: s.peakT + lag * MIN }))),
     [week, limit, lag],
@@ -141,7 +141,7 @@ export default function TideApp() {
     top.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
-  const windNow = wind ? extraAt(now, wind) : null
+  const windNow = wind ? departureAt(now, wind) : null
   return (
     <>
       <header className={flood ? 'alarm' : near ? 'near' : ''}>
@@ -170,13 +170,13 @@ export default function TideApp() {
             </div>
             <Chart pts={pts} marks={marks} now={now} nowLevel={level} limit={limit} long={long} />
             <p className="fine">
-              ระดับเทียบกับระดับทะเลปานกลาง ณ ปากน้ำชุมพร แถบสว่างคือเวลาเรียน 08:00–16:00{' '}
+              ระดับที่เกาะมัตโพน เหนือระดับน้ำลงต่ำที่สุด (เทียบกับตารางน้ำกรมอุทกศาสตร์ได้ตรง ๆ) แถบสว่างคือเวลาเรียน 08:00–16:00{' '}
               {windNow !== null
-                ? <>ลมและความกดอากาศทำให้น้ำ{windNow >= 0 ? 'สูงขึ้น' : 'ต่ำลง'} {cm(windNow)} ซม. ตอนนี้ (พยากรณ์ NOAA รอบ {dayShort(surge!.cycle)} {clock(surge!.cycle)} น.)</>
+                ? <>ตอนนี้ลมและความกดอากาศทำให้น้ำ{windNow >= 0 ? 'สูง' : 'ต่ำ'}กว่าปกติของช่วงนี้ {cm(windNow)} ซม. (พยากรณ์ NOAA รอบ {dayShort(surge!.cycle)} {clock(surge!.cycle)} น.)</>
                 : PREVIEW
-                  ? 'หน้าตัวอย่างนี้ใช้ค่าลมเฉลี่ยของฤดูกาล เว็บจริงใช้พยากรณ์ลมล่าสุดจาก NOAA'
+                  ? 'หน้าตัวอย่างนี้ใช้ค่าลมปกติของฤดู เว็บจริงใช้พยากรณ์ลมล่าสุดจาก NOAA'
                 : load.error
-                  ? 'ดึงพยากรณ์ลมไม่ได้ จึงใช้ค่าเฉลี่ยของฤดูกาลแทน น้ำจริงอาจต่างได้ 20–30 ซม.'
+                  ? 'ดึงพยากรณ์ลมไม่ได้ จึงใช้ค่าปกติของฤดูแทน ลมแรงอาจทำให้น้ำต่างไปได้ราว 20 ซม.'
                   : `กำลังดึงพยากรณ์ลม ${Math.round(load.ratio * 100)}%`}
               {windNow !== null && load.error && ' ยังอัปเดตรอบใหม่ไม่ได้'}
             </p>
@@ -219,9 +219,8 @@ export default function TideApp() {
             <h2>เชื่อถือได้แค่ไหน</h2>
             <div className="two">
               <p>
-                เวลาและระดับน้ำขึ้นน้ำลงคำนวณจากแรงดึงดูดของดวงจันทร์และดวงอาทิตย์ โดยปรับแบบจำลองของ NOAA
-                ด้วยค่าที่วัดจริง 19 ปีที่สถานีเกาะหลัก จ.ประจวบคีรีขันธ์ <b>ยังไม่ได้เทียบกับตารางน้ำของกรมอุทกศาสตร์
-                กองทัพเรือ</b> ก่อนใช้ตัดสินใจเรื่องสำคัญให้ตรวจกับตารางสถานีเกาะมัตโพนด้วย
+                น้ำขึ้นน้ำลงคำนวณตามตารางน้ำสถานีเกาะมัตโพน พ.ศ. 2570 ของกรมอุทกศาสตร์ กองทัพเรือ
+                รอบน้ำสูงมากต่างจากตารางไม่เกินประมาณ 20 นาที ส่วนช่วงน้ำนิ่งเวลาคลาดได้มากกว่านั้น แล้วบวกผลของลมจากพยากรณ์ NOAA <b>ส่วนที่บวกลมยังไม่ได้เทียบกับน้ำจริงที่โรงเรียน</b> การบันทึกระดับน้ำจะช่วยให้รู้ว่าแม่นแค่ไหน
               </p>
               <p>
                 แอปนี้<b>ไม่รวมน้ำฝน น้ำหลากจากคลอง และคลื่น</b> ถ้าฝนตกหนักตรงกับเวลาน้ำขึ้นสูง น้ำอาจท่วมมากและนานกว่าที่แสดง

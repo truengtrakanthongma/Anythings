@@ -1,5 +1,5 @@
 import { createTidePredictor } from '@neaps/tide-predictor'
-import { SEASONAL_CONSTITUENTS, TIDE_CONSTITUENTS } from './constants.ts'
+import { MEAN_LEVEL, NOAA_SEASONAL_SHARE, SEASONAL_CONSTITUENTS, TIDE_CONSTITUENTS } from './constants.ts'
 
 export const MIN = 60_000
 export const HOUR = 3_600_000
@@ -12,29 +12,35 @@ const MIN_SWING = 0.04
 
 export type Point = { t: number; level: number }
 export type Extreme = Point & { high: boolean }
-/** ระดับที่ลมและความกดอากาศดันน้ำขึ้น (เมตร) */
+/** ผลของลมและความกดอากาศตามแบบจำลอง NOAA (เมตร) */
 export type Surge = { points: Point[]; cycle: number }
 export type Span = { start: number; end: number; peak: number; peakT: number; openStart: boolean; openEnd: boolean }
 
-const tide = createTidePredictor(TIDE_CONSTITUENTS)
+const tide = createTidePredictor(TIDE_CONSTITUENTS, { offset: MEAN_LEVEL })
 const season = createTidePredictor(SEASONAL_CONSTITUENTS)
 
+/** น้ำขึ้นน้ำลงอย่างเดียว เหนือระดับน้ำลงต่ำที่สุด */
 export const tideAt = (t: number) => tide.getWaterLevelAtTime({ time: new Date(t) }).level
 export const seasonAt = (t: number) => season.getWaterLevelAtTime({ time: new Date(t) }).level
 
 const lerp = (a: Point, b: Point, t: number) => a.level + ((b.level - a.level) * (t - a.t)) / (b.t - a.t)
 
-/** ส่วนที่บวกเพิ่มจากน้ำขึ้นน้ำลง: ใช้พยากรณ์ของ NOAA ในช่วงที่มี แล้วค่อย ๆ เปลี่ยนไปใช้ค่าเฉลี่ยตามฤดูกาลใน 24 ชม. */
-export function extraAt(t: number, surge: Surge | null, seasonal = seasonAt(t)): number {
+/** น้ำสูงหรือต่ำกว่าปกติของฤดูเท่าไหร่ เมื่อ NOAA บอกว่าลมดันน้ำขึ้น wind เมตร */
+export const anomaly = (wind: number, seasonal: number) => wind - NOAA_SEASONAL_SHARE * seasonal
+
+/** ส่วนต่างจากปกติของฤดู ณ เวลา t — พ้นช่วงพยากรณ์แล้วค่อย ๆ กลับสู่ปกติใน 24 ชม. */
+export function departureAt(t: number, surge: Surge | null, seasonal = seasonAt(t)): number {
   const p = surge?.points
-  if (!p || p.length < 2 || t < p[0].t) return seasonal
+  if (!p || p.length < 2 || t < p[0].t) return 0
   const last = p[p.length - 1]
-  if (t >= last.t) {
-    const w = Math.max(0, 1 - (t - last.t) / DAY)
-    return last.level * w + seasonal * (1 - w)
-  }
+  if (t >= last.t) return anomaly(last.level, seasonal) * Math.max(0, 1 - (t - last.t) / DAY)
   const i = p.findIndex((q) => q.t > t)
-  return lerp(p[i - 1], p[i], t)
+  return anomaly(lerp(p[i - 1], p[i], t), seasonal)
+}
+
+export const levelAt = (t: number, surge: Surge | null) => {
+  const s = seasonAt(t)
+  return tideAt(t) + s + departureAt(t, surge, s)
 }
 
 export function series(start: number, end: number, surge: Surge | null): Point[] {
@@ -42,7 +48,7 @@ export function series(start: number, end: number, surge: Surge | null): Point[]
   const s = season.getTimelinePrediction(range)
   return tide.getTimelinePrediction(range).map((p, i) => {
     const t = p.time.getTime()
-    return { t, level: p.level + extraAt(t, surge, s[i].level) }
+    return { t, level: p.level + s[i].level + departureAt(t, surge, s[i].level) }
   })
 }
 
@@ -96,12 +102,13 @@ export function spansAbove(pts: Point[], limit: number): Span[] {
 
 /* ---------- บันทึกน้ำที่โรงเรียน → ระดับทะเลที่น้ำเริ่มเข้าโรงเรียน ---------- */
 
-/** depth = ความลึกที่จุดวัดของโรงเรียน (ซม.) 0 คือน้ำเพิ่งมาถึง · extra = ผลของลมตอนนั้น (null = หาไม่ได้ ใช้ค่าตามฤดูกาล) */
-export type Entry = { id: string; t: number; depth: number; note: string; extra: number | null }
+/** depth = ความลึกที่จุดวัดของโรงเรียน (ซม.) 0 คือน้ำเพิ่งมาถึง · wind = ผลของลมจาก NOAA ตอนนั้น (null = ไม่มีข้อมูล ถือว่าปกติของฤดู) */
+export type Entry = { id: string; t: number; depth: number; note: string; wind: number | null }
 
 export const seaDuring = (e: Entry, lagMin: number) => {
   const t = e.t - lagMin * MIN
-  return tideAt(t) + (e.extra ?? seasonAt(t))
+  const s = seasonAt(t)
+  return tideAt(t) + s + (e.wind === null ? 0 : anomaly(e.wind, s))
 }
 
 /** ค่ากลางของทุกบันทึก และครึ่งหนึ่งของช่วงที่บันทึกต่างกัน (เมตร) */

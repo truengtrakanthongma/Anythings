@@ -20,7 +20,7 @@ export default function Calendar({ now, surge, limit, onPick }: Props) {
   }, [start, end, surge])
 
   const today = startOfDay(now)
-  const step = (v: number) => (v < 0.4 ? 0 : v < 0.6 ? 1 : v < 0.8 ? 2 : v < 1 ? 3 : 4)
+  const step = (v: number) => (v < 2 ? 0 : v < 2.3 ? 1 : v < 2.6 ? 2 : v < 2.85 ? 3 : 4)
 
   return (
     <section>

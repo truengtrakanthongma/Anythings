@@ -30,8 +30,8 @@ export default function Log({ entries, setEntries, lag, setLag, shared, limit }:
     if (t > Date.now() + 60_000) return setMsg('เวลานี้ยังมาไม่ถึง เลือกเวลาที่วัดน้ำจริง')
     setBusy(true)
     setMsg('')
-    const extra = PREVIEW ? null : await fetchPastSurge(t - lag * 60_000).catch(() => null)
-    setEntries([...entries, { id: newId(), t, depth: Number(depth), note: note.trim(), extra }].sort((a, b) => b.t - a.t))
+    const wind = PREVIEW ? null : await fetchPastSurge(t - lag * 60_000).catch(() => null)
+    setEntries([...entries, { id: newId(), t, depth: Number(depth), note: note.trim(), wind }].sort((a, b) => b.t - a.t))
     setBusy(false)
     setWhen('')
     setDepth('')
@@ -74,7 +74,7 @@ export default function Log({ entries, setEntries, lag, setLag, shared, limit }:
                 ? 'ใช้ค่าจากลิงก์ที่ครูแชร์มา'
                 : 'บันทึกครั้งที่น้ำเข้าโรงเรียนอย่างน้อย 1 ครั้ง ย้อนหลังก็ได้'}
           </p>
-          <label>น้ำถึงโรงเรียนช้ากว่าปากน้ำกี่นาที
+          <label>น้ำถึงโรงเรียนช้ากว่าเกาะมัตโพนกี่นาที
             <input id="lag" type="number" inputMode="numeric" min={0} max={360} step={5} value={lag} onChange={(e) => setLag(Math.min(360, Math.max(0, Number(e.target.value) || 0)))} />
           </label>
           {entries.length > 0 && (
@@ -82,7 +82,7 @@ export default function Log({ entries, setEntries, lag, setLag, shared, limit }:
               {entries.map((e) => (
                 <li key={e.id}>
                   <span><b>{e.depth} ซม.</b> {dayShort(e.t)} {clock(e.t)}{e.note && ` ${e.note}`}
-                    <small>ทะเลสูง {metres(seaDuring(e, lag))} ม.{e.extra === null && ' (ไม่มีข้อมูลลมของวันนั้น)'}</small>
+                    <small>ทะเลสูง {metres(seaDuring(e, lag))} ม.{e.wind === null && ' (ไม่มีข้อมูลลมของวันนั้น)'}</small>
                   </span>
                   <button type="button" onClick={() => setEntries(entries.filter((x) => x.id !== e.id))} aria-label={`ลบบันทึก ${dayShort(e.t)} ${clock(e.t)}`}>ลบ</button>
                 </li>

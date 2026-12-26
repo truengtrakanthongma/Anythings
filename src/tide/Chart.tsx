@@ -63,7 +63,7 @@ export default function Chart({ pts, marks, now, nowLevel, limit, long }: Props)
 
   return (
     <div className="chart" ref={box} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)}>
-      <svg width={w} height={H} role="img" aria-label="กราฟระดับน้ำทะเลหน้าปากน้ำชุมพร ค่าทั้งหมดอยู่ในตารางด้านล่าง">
+      <svg width={w} height={H} role="img" aria-label="กราฟระดับน้ำทะเลที่เกาะมัตโพน ค่าทั้งหมดอยู่ในตารางด้านล่าง">
         <defs>
           <clipPath id="above">
             <rect x={left} y={0} width={w} height={limit === null ? 0 : Math.max(0, Y(limit))} />
