@@ -1,0 +1,12 @@
+{
+  "name": "ร้านตามสั่ง",
+  "short_name": "ร้านตามสั่ง",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#24737a",
+  "theme_color": "#24737a",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
