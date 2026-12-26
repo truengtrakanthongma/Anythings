@@ -84,3 +84,8 @@ npm run build    # build สำหรับ production
 npm run preview  # preview production build
 npm run lint     # ตรวจสอบโค้ดด้วย oxlint
 ```
+
+## เกมขนมชั้น
+
+เกมแตะวางขนมชั้นเล่นบน iPhone อยู่ที่ [`public/khanom-chan/`](public/khanom-chan/) (ไฟล์เดียว ไม่ใช้ไลบรารี) เมื่อ deploy แล้วจะอยู่ที่ `/Anythings/khanom-chan/`
+ปรับความเร็ว ขนาด และความยากได้ที่ส่วน `tuning` ใน `index.html`

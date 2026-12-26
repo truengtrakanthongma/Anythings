@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ขนมชั้น</title>
+<meta name="claude:search" content="ขนมชั้น (Khanom Chan) is a relaxed one-tap stacking game for iPhone, in Thai. Tap to drop each sliding layer of a smiling Thai layered dessert; overhang is cut off, and perfect drops play notes and make the layer grow back. Bright illustrated village that turns to night as the tower rises. Similar to Stack or tower-building casual games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffc64a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ขนมชั้น">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#4a1f14}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#ffc64a;color:var(--ink);font:600 17px/1.5 Mali,Thonburi,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+header,section{position:fixed;left:0;right:0;text-align:center;pointer-events:none;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+header{top:calc(env(safe-area-inset-top) + 14px)}
+h1{font-size:clamp(46px,14vw,76px);line-height:1.75;margin:0}
+p{margin:0}
+#score{font-size:clamp(64px,20vw,104px);font-weight:700;line-height:1.05}
+section{bottom:calc(env(safe-area-inset-bottom) + 24px)}
+section>div{display:inline-block;width:100%;max-width:360px;background:#fffaf0;color:#4a1f14;border-radius:28px;padding:18px 22px 22px;box-shadow:0 6px 0 #4a1f1433}
+#rank{font-size:24px;font-weight:700;line-height:1.4}
+button{font:inherit;font-weight:700;border:0;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+button:focus-visible{outline:3px solid #0b6b63;outline-offset:3px}
+.go{display:block;width:100%;min-height:56px;margin-top:14px;border-radius:18px;background:#e0355b;color:#fff;font-size:21px;box-shadow:0 5px 0 #a51d3e}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #a51d3e}
+#snd{position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 12px);right:max(12px,env(safe-area-inset-right));width:48px;height:48px;border-radius:50%;background:#fffaf0;color:#4a1f14;display:grid;place-items:center;padding:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="เกมวางขนมชั้น แตะหรือกดเว้นวรรคเพื่อวางชั้น"></canvas>
+<header>
+  <h1 id="title">ขนมชั้น</h1>
+  <p id="score" hidden>0</p>
+  <p id="best"></p>
+</header>
+<button id="snd" aria-label="เสียง" aria-pressed="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="off" d="M17 9.5l5 5M22 9.5l-5 5" hidden/></svg></button>
+<section id="start"><div><p>แตะจอเพื่อวางขนมให้ตรงชั้น<br>วางเป๊ะติดกัน ขนมจะใหญ่ขึ้น</p><button class="go" id="play">เริ่มเล่น</button></div></section>
+<section id="over" hidden><div><p id="rank"></p><p id="note"></p><button class="go" id="again">เล่นอีกครั้ง</button></div></section>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store={get(k){try{return localStorage.getItem('khanomchan.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('khanomchan.'+k,v)}catch{}}};
+// ---- tuning ----
+const SIZE=3,H=.62,RANGE=4,TOL=.13,GROW=.3,GROW_AT=3;
+const speed=n=>Math.min(6.6,3+n*.055);
+const RANKS=[[0,'เพิ่งตั้งเตา'],[8,'ลูกมือในครัว'],[16,'คนทำขนมตัวจริง'],[28,'เจ้าอร่อยประจำตลาด'],[45,'ปรมาจารย์ขนมชั้น'],[70,'ตำนานขนมเสียดฟ้า']];
+const FLAVOURS=[['#35a35a','#a6dd9a'],['#ec5f86','#ffd0d8'],['#3f73d1','#b9d4fb'],['#f0932b','#ffe09a'],['#8a4b2d','#e8bd8d']];
+const SKY=[[0,'#ffc64a','#ffe9a8'],[14,'#ff9f7a','#ffdcae'],[28,'#5cc6d6','#d8f3e6'],[46,'#2b6f9e','#f3a987'],[66,'#10274d','#2f5f8a'],[100,'#070f26','#17375f']];
+// ---- state ----
+let W,Ht,S,mode='start',tower,cur,combo=0,camY=0,zoom=1,skyN=0,bits=[],rings=[],words=[],t=0,overAt=0;
+let best=+store.get('best')||0,sound=store.get('sound')!=='0';
+const colour=n=>{const f=FLAVOURS[Math.floor(n/6)%FLAVOURS.length];return f[n%2]};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,k)=>{a=rgb(a);b=rgb(b);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+const count=()=>tower.length-1;
+function reset(){tower=[{x:0,z:0,w:SIZE,d:SIZE,c:'#35a35a'}];combo=0;bits=[];rings=[];words=[];spawn()}
+function spawn(){const p=tower.at(-1),n=tower.length,a=n%2?'x':'z';cur={x:p.x,z:p.z,w:p.w,d:p.d,c:colour(n),a,dir:1};cur[a]=p[a]-RANGE}
+function show(){
+  $('title').hidden=$('start').hidden=true;$('start').hidden=$('title').hidden=mode!=='start';
+  $('score').hidden=mode==='start';$('over').hidden=mode!=='over';$('score').textContent=count();
+  $('best').textContent=mode==='play'?'':best?'สถิติ '+best+' ชั้น':'';
+}
+function begin(){reset();mode='play';show()}
+function end(){
+  mode='over';overAt=performance.now();
+  const n=count(),record=n>best;
+  if(record){best=n;store.set('best',n)}
+  $('rank').textContent=RANKS.filter(r=>n>=r[0]).at(-1)[1];
+  const next=RANKS.find(r=>r[0]>n);
+  $('note').textContent=record?'สถิติใหม่! '+n+' ชั้น':next?'อีก '+(next[0]-n)+' ชั้น ได้เป็น'+next[1]:'สูงสุดขอบฟ้าแล้ว';
+  show();thud();
+}
+function drop(){
+  if(mode!=='play')return;
+  const p=tower.at(-1),a=cur.a,k=a==='x'?'w':'d',y=tower.length*H;
+  let d=cur[a]-p[a];const left=p[k]-Math.abs(d);
+  if(left<=0){bits.push({...cur,y,vy:0,v:cur.dir*2,back:d<0});cur=null;return end()}
+  if(Math.abs(d)<=TOL){
+    cur[a]=p[a];combo++;
+    if(combo>=GROW_AT)cur[k]=Math.min(SIZE,cur[k]+GROW);
+    rings.push({...cur,y:y+H,t:0});
+    words.push({text:combo>1?'เป๊ะ! ×'+combo:'เป๊ะ!',x:cur.x,z:cur.z,y:y+1.6,t:0});
+    pluck(combo);if(combo>1)pluck(combo+2,.09);
+  }else{
+    combo=0;const s=Math.sign(d),cut=Math.abs(d),b={...cur};
+    cur[k]=left;cur[a]=p[a]+d/2;b[k]=cut;b[a]=cur[a]+s*(left+cut)/2;
+    bits.push({...b,y,vy:0,v:s*1.6,back:s<0});pluck(0);
+  }
+  cur.pop=t;tower.push(cur);show();spawn();
+}
+// ---- sound: ranat-like plucks on a five-note scale ----
+let ac;
+function wake(){if(!sound)return;try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}}
+function tone(f,when,len,type,vol,to){if(!sound||!ac)return;const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime+when;o.type=type;o.frequency.setValueAtTime(f,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+len);v.gain.setValueAtTime(.0001,s);v.gain.exponentialRampToValueAtTime(vol,s+.006);v.gain.exponentialRampToValueAtTime(.0001,s+len);o.connect(v).connect(ac.destination);o.start(s);o.stop(s+len+.02)}
+function pluck(i,w=0){i=Math.min(i,14);const f=262*2**([0,2,4,7,9][i%5]/12+Math.floor(i/5));tone(f,w,.5,'triangle',.3);tone(f*4,w,.08,'sine',.08)}
+function thud(){tone(220,0,.45,'triangle',.3,70);tone(165,.16,.5,'triangle',.25,55)}
+// ---- drawing ----
+function size(){const r=Math.min(3,devicePixelRatio||1);W=innerWidth;Ht=innerHeight;cv.width=W*r;cv.height=Ht*r;g.setTransform(r,0,0,r,0,0);S=Math.min(W/7.6,Ht/14)}
+const P=(x,y,z)=>[W/2+(x-z)*.866*S*zoom,Ht*.6+((x+z)*.5-(y-camY))*S*zoom];
+function poly(pts,f){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fillStyle=f;g.fill()}
+function flat(w,d,y,f,x=0,z=0){poly([P(x-w/2,y,z-d/2),P(x+w/2,y,z-d/2),P(x+w/2,y,z+d/2),P(x-w/2,y,z+d/2)],f)}
+function box(b,y,face){
+  const q=b.pop!=null&&!calm?Math.max(0,1-(t-b.pop)*5):0,h=H*(1-q*.3);
+  const x0=b.x-b.w/2,x1=b.x+b.w/2,z0=b.z-b.d/2,z1=b.z+b.d/2,Y=y+h;
+  const A=P(x0,Y,z0),B=P(x1,Y,z0),C=P(x1,Y,z1),D=P(x0,Y,z1),B2=P(x1,y,z0),C2=P(x1,y,z1),D2=P(x0,y,z1);
+  poly([D,C,C2,D2],mix(b.c,'#5a1030',.1));
+  poly([C,B,B2,C2],mix(b.c,'#3a0a30',.27));
+  poly([A,B,C,D],mix(b.c,'#ffffff',.24));
+  g.strokeStyle=mix(b.c,'#ffffff',.65);g.lineWidth=Math.max(1,S*zoom*.045);g.lineJoin='round';
+  g.beginPath();g.moveTo(...D);g.lineTo(...C);g.lineTo(...B);g.stroke();
+  if(face)smile(b,y,h,z1,face);
+}
+function smile(b,y,h,z1,kind){ // drawn in the plane of the front-left side
+  const k=S*zoom*Math.min(1,b.w/1.1),[x,yy]=P(b.x,y+h/2,z1);
+  g.save();g.transform(.866*k,.5*k,0,k,x,yy);
+  g.fillStyle=g.strokeStyle='#3a1420';g.lineWidth=.06;g.lineCap='round';
+  for(const s of[-1,1]){
+    g.beginPath();
+    if(kind==='happy'){g.arc(s*.3,.0,.09,Math.PI,0);g.stroke()}
+    else if(kind==='sad'){g.moveTo(s*.38,-.1);g.lineTo(s*.22,-.02);g.moveTo(s*.38,.06);g.lineTo(s*.22,-.02);g.stroke()}
+    else{g.ellipse(s*.3,-.04,.065,.085,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(s*.3+.02,-.07,.024,0,7);g.fill();g.fillStyle='#3a1420'}
+  }
+  g.beginPath();kind==='sad'?g.arc(0,.17,.09,Math.PI*1.15,Math.PI*1.85):g.arc(0,.02,.1,.15*Math.PI,.85*Math.PI);g.stroke();
+  g.fillStyle='#ff4f7988';for(const s of[-1,1]){g.beginPath();g.ellipse(s*.5,.1,.09,.055,0,0,7);g.fill()}
+  g.restore();
+}
+function sky(){
+  let i=0;while(i<SKY.length-2&&skyN>SKY[i+1][0])i++;
+  const a=SKY[i],b=SKY[i+1],k=Math.min(1,Math.max(0,(skyN-a[0])/(b[0]-a[0])));
+  const top=mix(a[1],b[1],k),gr=g.createLinearGradient(0,0,0,Ht*.8);gr.addColorStop(0,top);gr.addColorStop(1,mix(a[2],b[2],k));
+  g.fillStyle=gr;g.fillRect(0,0,W,Ht);
+  const [r,gg,bb]=rgb(top),dark=r*.3+gg*.59+bb*.11<135;
+  document.documentElement.style.setProperty('--ink',dark?'#fffaf0':'#4a1f14');
+  const st=Math.min(1,Math.max(0,(skyN-46)/16));
+  if(st){g.fillStyle='#fff6d8';for(let n=0;n<70;n++){g.globalAlpha=st*(.45+.5*Math.sin(n*7+t*(calm?0:1.2))**2);g.beginPath();g.arc((n*97.3%100)/100*W,(n*53.7%100)/100*Ht,1+n%3*.6,0,7);g.fill()}g.globalAlpha=1}
+}
+function scenery(){
+  const u=Math.max(W,Ht*.62)/10,m=W/2,off=camY*S*.42,y=Ht*.58+off;
+  // sun / moon sinks slowly
+  g.fillStyle=skyN>52?'#fff3cf':'#fff6d5';g.beginPath();g.arc(m+u*2.1,Ht*.36+camY*S*.07%(Ht*1.2),u*1.35,0,7);g.fill();
+  // clouds at several heights
+  for(let n=0;n<16;n++){
+    const cy=Ht*.3-n*Ht*.3+camY*S*.55;if(cy<-60||cy>Ht+60)continue;
+    const w=u*(1+n%3*.35),cx=((n*.37+.08+(calm?0:t*.004*(1+n%2)))%1.3-.15)*W;
+    g.fillStyle=skyN>50?'#ffffff33':'#ffffffb0';g.beginPath();g.roundRect(cx-w,cy,w*2,w*.42,w*.21);g.roundRect(cx-w*.5,cy-w*.32,w*1.1,w*.6,w*.3);g.fill();
+  }
+  if(y-u*4>Ht)return;
+  const hill=(c,b,amp,ph)=>{g.fillStyle=c;g.beginPath();g.moveTo(0,Ht+off);for(let x=0;x<=W+20;x+=20)g.lineTo(x,y-b*u-Math.sin(x/u*.55+ph)*amp*u);g.lineTo(W+20,Ht+off);g.fill()};
+  hill('#f5a55a',1.1,.55,1);hill('#e0813f',.35,.4,3.4);
+  const palm=(x,h,c)=>{g.strokeStyle=c;g.lineCap='round';g.lineWidth=u*.13;const b=y+u*.3,tx=x+u*.25,ty=b-h*u;g.beginPath();g.moveTo(x,b);g.quadraticCurveTo(x-u*.15,b-h*u*.5,tx,ty);g.stroke();g.fillStyle=c;
+    for(const [dx,dy]of[[-1.1,.25],[-.85,-.4],[-.1,-.75],[.75,-.45],[1.1,.2],[-.6,.65],[.65,.6]]){g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(tx+dx*u*.5,ty+dy*u*.5-u*.38,tx+dx*u,ty+dy*u);g.quadraticCurveTo(tx+dx*u*.5,ty+dy*u*.5-u*.06,tx,ty);g.fill()}};
+  palm(m-u*4.1,3.4,'#7c3f2a');palm(m-u*2.9,2.4,'#96502f');palm(m+u*4.2,2.9,'#7c3f2a');
+  // stilt house
+  const hx=m+u*2.6,hy=y+u*.2;g.fillStyle='#7c3f2a';for(const d of[-.8,0,.8])g.fillRect(hx+d*u-u*.05,hy-u*.6,u*.1,u*.9);
+  g.fillStyle='#b4562f';g.fillRect(hx-u*.95,hy-u*1.35,u*1.9,u*.8);g.fillStyle='#ffe39a';g.fillRect(hx-u*.55,hy-u*1.15,u*.4,u*.4);g.fillRect(hx+u*.15,hy-u*1.15,u*.4,u*.4);
+  g.fillStyle='#6b2f22';g.beginPath();g.moveTo(hx-u*1.3,hy-u*1.25);g.quadraticCurveTo(hx-u*.5,hy-u*1.6,hx,hy-u*2.6);g.quadraticCurveTo(hx+u*.5,hy-u*1.6,hx+u*1.3,hy-u*1.25);g.fill();
+}
+function table(){
+  const top=P(0,0,0)[1]-S*zoom*1.5;if(top>Ht)return;
+  g.fillStyle='#8f2f35';g.fillRect(0,top,W,Ht-top+9);g.fillStyle='#b8474a';g.fillRect(0,top,W,S*zoom*.12);
+  // checked cloth
+  const q=7.4;flat(q,q,-.02,'#fff1d6');
+  for(let i=-3;i<=3;i++){flat(.42,q,-.02,'#e0355b88',i*1.06,0);flat(q,.42,-.02,'#e0355b88',0,i*1.06)}
+  // brass tray, then banana leaf
+  const [x,y]=P(0,0,0),k=S*zoom,oval=(r,dy,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y+dy*k,r*k*1.225,r*k*.707,0,0,7);g.fill()};
+  oval(2.5,.3,'#4a1f1444');oval(2.42,.12,'#a8651a');oval(2.42,0,'#f2b63c');oval(2.2,0,'#d9942a');
+  flat(3.7,3.7,0,'#1f7a45');flat(3.7,.07,0,'#7cc37a',0,1.72);flat(.07,3.7,0,'#7cc37a',1.72,0);
+}
+function draw(){
+  sky();scenery();table();
+  const bit=b=>box(b,b.y,'sad'),n=tower.length;
+  bits.filter(b=>b.back).forEach(bit);
+  const mood=mode==='over'?'happy':combo?'happy':'calm';
+  tower.forEach((b,i)=>{const y=P(0,i*H,0)[1];if(y>-200&&y<Ht+S*4)box(b,i*H,i===n-1&&b.w>.35?mood:0)});
+  bits.filter(b=>!b.back).forEach(bit);
+  for(const r of rings){const e=r.t/.6,w=r.w+e*1.6,d=r.d+e*1.6;g.globalAlpha=1-e;g.strokeStyle='#fffdf2';g.lineWidth=S*.13*(1-e)+1;const a=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>P(r.x+i*w/2,r.y,r.z+j*d/2));g.beginPath();a.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.stroke();g.globalAlpha=1}
+  if(cur&&mode==='play')box(cur,n*H,cur.w>.35?'calm':0);
+  g.textAlign='center';g.lineJoin='round';
+  for(const w of words){const [x,y]=P(w.x,w.y+w.t*1.2,w.z);g.globalAlpha=Math.min(1,(.9-w.t)*3);g.font='700 '+Math.round(S*.75)+'px Mali,Thonburi,sans-serif';g.strokeStyle='#fffaf0';g.lineWidth=S*.2;g.strokeText(w.text,x,y);g.fillStyle='#e0355b';g.fillText(w.text,x,y);g.globalAlpha=1}
+}
+function step(dt){
+  t+=dt;
+  const h=tower.length*H,over=mode==='over',ease=1-Math.exp(-dt*(over?2.5:5));
+  camY+=((over?0:Math.max(0,h-2.2))-camY)*ease;
+  zoom+=((over?Math.min(.85,Ht*.3/((h+1)*S)):mode==='start'?.9:1)-zoom)*ease;
+  skyN+=(count()-skyN)*(1-Math.exp(-dt*1.5));
+  if(cur&&mode==='play'){
+    const a=cur.a,c=tower.at(-1)[a];cur[a]+=cur.dir*speed(tower.length)*dt;
+    if(Math.abs(cur[a]-c)>RANGE){cur[a]=c+cur.dir*RANGE;cur.dir*=-1}
+  }
+  for(const b of bits){b.vy-=16*dt;b.y+=b.vy*dt;b[b.a]+=b.v*dt}
+  bits=bits.filter(b=>b.y>camY-25&&b.y>-9);
+  for(const r of rings)r.t+=dt;rings=rings.filter(r=>r.t<.6);
+  for(const w of words)w.t+=dt;words=words.filter(w=>w.t<.9);
+}
+let last=0;
+function frame(now){step(Math.min(.04,(now-last)/1000||0));last=now;draw();requestAnimationFrame(frame)}
+// ---- input ----
+const act=()=>{wake();if(mode==='play')drop();else if(mode==='start'||performance.now()-overAt>700)begin()};
+cv.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0&&mode==='play')act()});
+addEventListener('pointerup',wake); // iOS unlocks audio on release, not on press
+addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+addEventListener('contextmenu',e=>e.preventDefault());
+$('play').onclick=$('again').onclick=act;
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();act()}});
+function mute(){$('snd').setAttribute('aria-pressed',sound);$('on').toggleAttribute('hidden',!sound);$('off').toggleAttribute('hidden',sound)}
+$('snd').onclick=()=>{sound=!sound;store.set('sound',sound?1:0);mute();wake();pluck(2);$('snd').blur()};
+addEventListener('resize',size);
+// ---- start (keeps a running game if the page is updated) ----
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({mode,tower,cur,combo}));
+function start(d){
+  size();reset();mute();
+  if(d?.mode==='play'&&d.tower?.length&&d.cur){mode='play';({tower,cur,combo}=d);tower.forEach(b=>delete b.pop)}
+  show();requestAnimationFrame(frame);
+}
+hot?.ready?hot.ready(start):start(hot?.data);
+if(self===top&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

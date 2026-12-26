@@ -1,0 +1,12 @@
+{
+  "name": "ขนมชั้น",
+  "short_name": "ขนมชั้น",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffc64a",
+  "theme_color": "#ffc64a",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
