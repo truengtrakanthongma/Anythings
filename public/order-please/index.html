@@ -10,6 +10,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ร้านตามสั่ง">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="เปิดร้านตามสั่ง คุยกับลูกค้าตัวน้อยเป็นภาษาอังกฤษทุกขั้นตอน">
+<meta property="og:title" content="ร้านตามสั่ง – Order, please!">
+<meta property="og:description" content="เปิดร้านตามสั่ง คุยกับลูกค้าตัวน้อยเป็นภาษาอังกฤษทุกขั้นตอน">
+<meta property="og:image" content="https://truengtrakanthongma.github.io/Anythings/order-please/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="artifact-thumbnail" href="cover.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -124,6 +130,26 @@ h2{margin:0;font-size:25px;font-weight:700;text-align:center;line-height:1.5}
 @media(max-height:600px) and (orientation:portrait){#bubble{padding:7px 14px 8px}#counter{height:66px}#plate{height:76px}#line.long{line-height:1.25}#line.long~#tools button{min-height:36px}#grid button{height:44px}#grid{gap:6px}}
 @media(orientation:landscape) and (max-height:500px){#app{max-width:none;display:grid;grid-template:auto 26px minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}header,#awning{grid-column:1/-1}header{padding-block:2px;padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}#scene{grid-area:3/1}#counter{grid-area:4/1;height:62px}#plate{height:74px}
 #panel{grid-area:3/2/5/3;overflow-y:auto;padding:8px max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 10px) 14px;margin-top:-14px;padding-top:22px}#grid{grid-template-columns:repeat(6,minmax(0,1fr))}#grid button{height:48px}#line{font-size:16px}#line.long{font-size:15px;line-height:1.25}#bubble{padding:6px 14px}#tools button{min-height:36px}h1{font-size:28px;line-height:1.6}#hint{margin-bottom:4px}.say{min-height:46px;margin-top:6px}.go{min-height:46px;margin-top:8px}#levels button{min-height:50px}}
+#cover{position:fixed;inset:0;z-index:9;overflow:hidden;container-type:size;background:linear-gradient(#a9e2ee,#fdf0d8 75%);width:100%;padding:0;border-radius:0;display:block;text-align:center}
+#cover>svg{position:absolute;inset:0;width:100%;height:100%}
+#cover .name{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 5cqh);font-weight:700;white-space:nowrap}
+#cover .name b{display:inline-block;position:relative;font-size:min(17cqw,14cqh);line-height:1.62;animation:drop .8s var(--spring) backwards}
+#cover .name b::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;-webkit-text-stroke:min(4.2cqw,3.4cqh) #fff;stroke-linejoin:round}
+#cover .name b:nth-child(1){color:#cf4553;rotate:-5deg}#cover .name b:nth-child(2){color:#e0861f;animation-delay:.12s}#cover .name b:nth-child(3){color:#24807a;rotate:5deg;animation-delay:.24s}
+@keyframes drop{from{transform:translateY(-60cqh)}}
+#cover em{display:inline-block;font-style:normal;font-weight:700;font-size:min(6.2cqw,5cqh);background:#cf4553;color:#fff;border-radius:99px;padding:.12em 1em;margin-top:-.3em;position:relative;animation:tile .5s .6s var(--spring) backwards}
+#cover .row{position:absolute;left:50%;translate:-50% 0;display:flex;justify-content:center}
+#cover .row>i{flex:none;display:block;animation:arrive .7s var(--ease) backwards;animation-delay:calc(var(--i)*80ms + .25s)}#cover .row svg{width:100%;height:100%;display:block;overflow:visible}
+@keyframes arrive{from{transform:translateY(60cqh)}}
+#cover .back>i{width:min(29cqw,25cqh);height:min(30cqw,26cqh);margin:0 max(-3cqw,-2.6cqh)}#cover .front>i{width:min(33cqw,28.5cqh);height:min(34cqw,29.4cqh);margin:0 max(-4.6cqw,-4cqh)}
+#cover .back{bottom:calc(27cqh + min(19cqw,16.4cqh))}#cover .front{bottom:26cqh}
+#cover .bar{position:absolute;left:0;right:0;bottom:0;height:28cqh;background:linear-gradient(#ffd9a0 0 14px,#0000 14px),repeating-linear-gradient(90deg,#ff7d8d55 0 26px,#0000 26px 52px),repeating-linear-gradient(#ff7d8d55 0 26px,#0000 26px 52px),#fff}
+#cover .foods{bottom:calc(28cqh - min(7cqw,7cqh));gap:min(1.6cqw,2cqh)}#cover .foods>i{width:min(14cqw,14cqh);height:min(14cqw,14cqh)}#cover .foods svg{transform-origin:50% 100%;animation:jig 1.1s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-180ms)}
+@keyframes jig{from{transform:rotate(-5deg)}to{transform:rotate(5deg) translateY(-6%)}}
+#cover .tap{position:absolute;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom) + 6cqh);background:var(--sun);color:var(--ink);font-size:22px;font-weight:700;border-radius:99px;padding:12px 36px;white-space:nowrap;box-shadow:0 5px 0 #d79f1f;animation:beat 1.5s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.05)}}
+@media(min-aspect-ratio:17/10){#cover .name{top:5.5cqh}#cover .name b{font-size:16.5cqh}#cover .name b::before{-webkit-text-stroke-width:4cqh}#cover em{font-size:6cqh}#cover .front>i{width:33cqh;height:34cqh;margin:0 -4.6cqh}#cover .back{bottom:26cqh}#cover .back>i{width:28cqh;height:29cqh;margin:0 -3cqh}#cover .back>i:nth-child(2){margin-right:88cqh}#cover .foods>i{width:12cqh;height:12cqh}#cover .foods{gap:6cqh}}
+@media(max-height:500px){#cover .tap{font-size:18px;padding:7px 28px;bottom:3cqh}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -555,9 +581,18 @@ $('snd').onclick=()=>{sound=!sound;store.set('sound',sound?1:0);if(!sound)window
 addEventListener('pointerup',wake);addEventListener('contextmenu',e=>e.preventDefault());
 $('amb').innerHTML=[6,22,41,63,80,93].map((x,i)=>`<i style="left:${x}%;animation-delay:${-i*2.3}s;animation-duration:${10+i%3*2}s"></i>`).join('');
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+function cover(){
+  const c=el('button');c.id='cover';c.setAttribute('aria-label','ร้านตามสั่ง แตะเพื่อเริ่ม');
+  const row=(cls,a)=>`<div class="row ${cls}">${a.map((x,i)=>`<i style="--i:${i}">${x}</i>`).join('')}</div>`,pals=a=>a.map(i=>guest(i,i%3===2?'calm':'happy'));
+  c.innerHTML=row('back',pals([1,2,7,6]))+row('front',pals([3,0,4,5]))+'<div class="bar"></div>'+row('foods',['rice','egg','prawn','noodles','iced tea','mango'].map(food))
+    +'<div class="name"><b data-t="ร้าน">ร้าน</b><b data-t="ตาม">ตาม</b><b data-t="สั่ง">สั่ง</b><br><em lang="en">Order, please!</em></div><span class="tap">แตะเพื่อเริ่ม</span>';
+  const b=$('bg').cloneNode(true);b.removeAttribute('id');c.prepend(b);
+  c.onclick=()=>{c.onclick=null;wake();chime();say('Welcome!',1,true);const a=anim(c,[{transform:'none'},{transform:'translateY(-103%)'}],{duration:620,easing:'cubic-bezier(.6,0,.3,1)',fill:'forwards'});a?a.onfinish=()=>c.remove():c.remove()};
+  $('app').append(c);
+}
 function boot(d){
   if(!d)try{d=JSON.parse(store.get('run'))}catch{}
-  if(d?.screen==='play'&&d.steps){S=d;S.leaving=false}render();if(S.done)timer=setTimeout(next,1200)}
+  if(d?.screen==='play'&&d.steps){S=d;S.leaving=false}else cover();render();if(S.done)timer=setTimeout(next,1200)}
 hot?.ready?hot.ready(boot):boot(hot?.data);
 if(self===top&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
