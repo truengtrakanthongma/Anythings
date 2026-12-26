@@ -85,8 +85,7 @@ npm run preview  # preview production build
 npm run lint     # ตรวจสอบโค้ดด้วย oxlint
 ```
 
-## เกมขนมชั้น
+## เกมร้านตามสั่ง (Order, please!)
 
-เกมแตะวางขนมชั้นเล่นบน iPhone อยู่ที่ [`public/khanom-chan/`](public/khanom-chan/) (ไฟล์เดียว ไม่ใช้ไลบรารี) เมื่อ deploy แล้วจะอยู่ที่ `/Anythings/khanom-chan/`
-ปรับความเร็ว ขนาด และความยากได้ที่ส่วน `tuning` ใน `index.html`
-ทุก 5 ชั้นมีคำถามศัพท์อังกฤษ แก้หรือเพิ่มคำได้ที่ `LEVELS` ใน `index.html` (รูปแบบ `คำอังกฤษ คำแปล|...`)
+เกมเปิดร้านอาหารบน iPhone ที่ใช้ภาษาอังกฤษทุกขั้นตอน อยู่ที่ [`public/order-please/`](public/order-please/) (ไฟล์เดียว ไม่ใช้ไลบรารี) เมื่อ deploy แล้วจะอยู่ที่ `/Anythings/order-please/`
+แก้หรือเพิ่มบทสนทนาและวัตถุดิบได้ที่ส่วน `content` ใน `index.html` (`HELLO`, `EXTRA`, `BYE`, `FOOD`)

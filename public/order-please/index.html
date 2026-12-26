@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ร้านตามสั่ง</title>
+<meta name="claude:search" content="ร้านตามสั่ง (Order, please!) is a relaxed cooking-stall game for iPhone that practises English at every step. Animal customers greet you, order food, ask questions and pay in spoken English; you choose replies and tap ingredients onto a plate. Three levels, Thai translations on tap, no timer, and a review of missed phrases each day. A bright Thai street-food stall; similar to restaurant and order-taking games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5158">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ร้านตามสั่ง">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12353a;--red:#d92f3a;--sun:#ffd23f;--deep:#0b5158}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--deep);color:var(--ink);font:400 17px/1.45 Mitr,Thonburi,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app{height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;position:relative}
+button{font:inherit;font-weight:500;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+p{margin:0}[hidden]{display:none!important}
+header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 6px) 14px 6px;display:flex;align-items:center;gap:12px;font-weight:500}
+header>span:nth-child(2){margin-left:auto}
+#snd{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center;padding:0;flex:none}
+#dots{display:flex;gap:5px}#dots i{width:11px;height:11px;border-radius:50%;background:#ffffff55}#dots .on{background:var(--sun)}
+#awning{height:26px;flex:none;position:relative;z-index:1;background:radial-gradient(circle at 20px 6px,#fff 19.5px,#0000 20px) 0 0/80px 26px,radial-gradient(circle at 60px 6px,var(--red) 19.5px,#0000 20px) 0 0/80px 26px}
+#scene{flex:1;min-height:0;position:relative;margin-top:-26px;padding-top:32px;display:flex;flex-direction:column;background:linear-gradient(#5fd0cb,#c9f0dc 85%);overflow:hidden}
+#bg{position:absolute;inset:0;width:100%;height:100%}
+#bubble{position:relative;z-index:1;margin:0 14px;background:#fff;border-radius:20px;padding:9px 14px 8px;box-shadow:0 4px 0 #12353a22}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-12px;border:7px solid #0000;border-top-color:#fff;margin-left:-7px}
+#line{font-size:19px;font-weight:500;line-height:1.35}
+#thai{font-size:15px;color:#48666a}
+#tools{display:flex;gap:8px;margin-top:4px}
+#tools button{background:#dff3ee;border-radius:13px;min-height:44px;padding:0 clamp(9px,3vw,14px);font-size:15px;white-space:nowrap}
+#guest{flex:1;min-height:0;position:relative;margin-top:10px}
+#guest svg{position:absolute;inset:0;width:100%;height:100%}
+#guest.in svg{animation:in .45s ease-out}#guest.no svg{animation:no .35s}
+@keyframes in{from{transform:translateX(70%)}}@keyframes no{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#counter{flex:none;height:84px;background:linear-gradient(#f3a94b 0 12px,#c9762c 12px);position:relative;display:flex;justify-content:center;align-items:flex-start}
+#plate{position:relative;top:-16px;width:min(88%,380px);height:84px;border-radius:50%/54%;background:#fff;box-shadow:inset 0 0 0 7px #e3eff0,0 6px 0 #7d431a55;display:flex;justify-content:center;align-items:center;gap:7px;padding:0 18px}
+#plate button{background:none;padding:0;flex:0 1 auto;min-width:46px;overflow:hidden;font-size:13px;line-height:1.1;min-height:66px;white-space:nowrap}
+#plate svg{width:42px;height:42px;display:block;margin:0 auto}
+#tag{position:absolute;top:-24px;background:var(--sun);border-radius:12px;padding:6px 22px;font-size:34px;font-weight:600;box-shadow:0 5px 0 #7d431a66}
+#panel{flex:none;background:var(--deep);color:#fff;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px)}
+#hint{text-align:center;font-size:15px;margin-bottom:8px}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#grid button{background:#fff;color:var(--ink);border-radius:15px;height:clamp(46px,8.4vh,74px);position:relative;padding:3px;box-shadow:0 3px 0 #06363b}
+#grid button:active,.say:active,.go:active{transform:translateY(3px);box-shadow:none}
+#grid svg{height:100%;max-width:100%}
+#grid b{position:absolute;top:-5px;right:-3px;min-width:24px;height:24px;line-height:24px;border-radius:12px;background:var(--red);color:#fff;font-size:14px;font-weight:600}
+.say{display:block;width:100%;background:#fff;color:var(--ink);border-radius:16px;min-height:54px;margin-top:8px;font-size:18px;line-height:1.3;padding:6px 14px;box-shadow:0 3px 0 #06363b}
+.say small{display:block;font-size:14px;font-weight:400}
+.say.yes{background:#2f8f4e;color:#fff}.say.no{background:#f6c6c6;color:#6d1018}
+.go{display:block;width:100%;min-height:52px;margin-top:10px;border-radius:16px;background:var(--sun);color:var(--ink);font-size:20px;font-weight:600;box-shadow:0 4px 0 #b98d0a}
+.go:disabled{opacity:.45}
+h1{margin:0;font-size:38px;line-height:1.5;font-weight:600;text-align:center}
+h2{margin:0;font-size:25px;font-weight:600;text-align:center;line-height:1.5}
+#levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+#levels button{background:#17707a;color:#fff;border-radius:15px;min-height:62px;font-size:17px;line-height:1.25;padding:4px}
+#levels small{display:block;font-size:13px;font-weight:400}
+#levels [aria-pressed=true]{background:#fff;color:var(--ink)}
+#review{max-height:27vh;overflow-y:auto;margin-top:8px;display:grid;gap:6px}
+#review button{background:#17707a;color:#fff;border-radius:13px;min-height:48px;text-align:left;padding:6px 14px;font-size:16px;line-height:1.3}
+#review small{display:block;font-size:14px;font-weight:400}
+.mid{text-align:center}
+@media(max-height:600px){#panel{padding-top:8px}#panel:has(#grid) #hint{display:none}#tools button{min-height:40px}#plate{width:94%;gap:5px;padding:0 10px}#plate button{font-size:12px}.mid{font-size:15px}#review{max-height:24vh}#line{font-size:17px}#counter{height:74px}.say{min-height:48px;font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><span id="day"></span><span id="coins"></span><span id="dots"></span>
+<button id="snd" aria-label="เสียง"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></header>
+<div id="awning"></div>
+<main id="scene">
+<svg id="bg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="318" cy="150" r="46" fill="#fff3b8"/>
+<path d="M0 290Q90 215 190 280T400 250V400H0z" fill="#8fd6b4"/>
+<path d="M14 230h92v170H14z" fill="#ef8f6b"/><path d="M300 262h86v138h-86z" fill="#f2b45c"/>
+<path d="M4 236q34-8 56-46 22 38 56 46z" fill="#b8503f"/><path d="M290 268q34-8 53-40 20 32 54 40z" fill="#c9762c"/>
+<path d="M32 256h20v26H32zM68 256h20v26H68zM318 288h18v24h-18zM350 288h18v24h-18z" fill="#fff3b8"/>
+<path d="M0 70Q200 128 400 70" fill="none" stroke="#12353a" stroke-width="2"/>
+<g fill="#ffd23f"><circle cx="50" cy="91" r="7"/><circle cx="125" cy="104" r="7"/><circle cx="200" cy="108" r="7"/><circle cx="275" cy="104" r="7"/><circle cx="350" cy="91" r="7"/></g>
+</svg>
+<div id="bubble"><p id="line" lang="en" aria-live="polite"></p><p id="thai"></p><div id="tools"><button id="hear">ฟังอีกครั้ง</button><button id="slow">ฟังช้าๆ</button><button id="tr">แปล</button></div></div>
+<div id="guest"></div>
+</main>
+<div id="counter"><div id="plate"></div><div id="tag"></div></div>
+<div id="panel"></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const store={get(k){try{return localStorage.getItem('orderplease.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('orderplease.'+k,v)}catch{}}};
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+// ---- content: edit freely ----
+const GUESTS_PER_DAY=5;
+const LEVELS=[{name:'ง่าย',note:'สั่ง 2 อย่าง',n:2,max:2},{name:'กลาง',note:'มีคำถามเพิ่ม',n:3,max:3,extra:1,no:1},{name:'ยาก',note:'ฟังอย่างเดียว',n:4,max:4,extra:1,no:1,listen:1}];
+// many: countable plural. Without it the word is used with "some".
+const FOOD={
+ rice:{th:'ข้าว',base:1,d:'<path d="M12 34Q14 10 32 10T52 34z" fill="#fffdf4" stroke="#d5dcd6" stroke-width="2"/><path d="M22 24l5-2M34 18l5 2M30 28l5-2M41 28l4 1" stroke="#cfd8d2" stroke-width="2.5"/><path d="M8 33h48q-2 22-24 22T8 33z" fill="#2f7fc4"/><path d="M8 33h48l-1 6H9z" fill="#5ba6e0"/>'},
+ noodles:{th:'เส้นก๋วยเตี๋ยว',base:1,d:'<path d="M10 34Q12 14 32 14T54 34z" fill="#ffdf7e"/><g fill="none" stroke="#e0a52c" stroke-width="2.5"><path d="M14 32q4-14 16-14t10 14M22 33q2-9 12-9t14 9M30 33q4-10 18-6"/></g><path d="M8 33h48q-2 22-24 22T8 33z" fill="#d92f3a"/><path d="M8 33h48l-1 6H9z" fill="#ef6a70"/><path d="M40 4L30 30M47 6L35 30" stroke="#8a4b2d" stroke-width="3"/>'},
+ chicken:{th:'ไก่',d:'<path d="M42 40l12 12" stroke="#ead9b8" stroke-width="7"/><circle cx="55" cy="50" r="5" fill="#ead9b8"/><circle cx="51" cy="55" r="5" fill="#ead9b8"/><path d="M46 44Q30 54 17 41T14 13t27 1 5 30z" fill="#c8702a"/><path d="M17 17q10-8 20 0" fill="none" stroke="#f0a862" stroke-width="5"/>'},
+ fish:{th:'ปลา',d:'<path d="M42 32l16-14v28z" fill="#3f8fb0"/><path d="M4 33Q22 10 48 32 24 56 4 33z" fill="#67bcd6"/><path d="M8 37q18 14 36-3-18 6-36 3z" fill="#d9f2f5"/><circle cx="16" cy="29" r="3.5" fill="#12353a"/><path d="M25 24q5 8 0 17" fill="none" stroke="#3f8fb0" stroke-width="2.5"/>'},
+ tofu:{th:'เต้าหู้',d:'<path d="M8 26l24-11 24 11-24 12z" fill="#fff6d6"/><path d="M8 26l24 12v16L8 42z" fill="#efe0b4"/><path d="M56 26L32 38v16l24-12z" fill="#dcc88f"/>'},
+ basil:{th:'ใบกะเพรา',d:'<path d="M32 58V28" stroke="#2f7a3d" stroke-width="4"/><path d="M32 32Q20 18 32 4q12 14 0 28zM31 44Q10 46 6 26q22-2 25 18zM33 44q21 2 25-18-22-2-25 18z" fill="#3fa552"/><path d="M32 30V12M28 40L14 31M36 40l14-9" stroke="#27713a" stroke-width="2"/>'},
+ cucumber:{th:'แตงกวา',d:'<circle cx="23" cy="26" r="17" fill="#2f8f4e"/><circle cx="23" cy="26" r="13.5" fill="#d8f0b0"/><circle cx="42" cy="40" r="17" fill="#2f8f4e"/><circle cx="42" cy="40" r="13.5" fill="#e4f6c2"/><g fill="#a9cf78"><circle cx="42" cy="33" r="2"/><circle cx="48" cy="38" r="2"/><circle cx="46" cy="46" r="2"/><circle cx="38" cy="46" r="2"/><circle cx="36" cy="38" r="2"/></g>'},
+ egg:{th:'ไข่',many:'eggs',one:'an egg',d:'<path d="M10 24q4-16 20-13t20 8 6 19-15 15-22-1T9 40t1-16z" fill="#fff" stroke="#d5dfe0" stroke-width="2.5"/><circle cx="32" cy="32" r="11" fill="#ffb020"/><path d="M25 29q3-5 8-5" fill="none" stroke="#ffe09a" stroke-width="3"/>'},
+ prawn:{th:'กุ้ง',many:'prawns',one:'a prawn',d:'<path d="M14 16Q50 4 54 32T26 56q-4-8 4-11 14-5 11-14T16 26z" fill="#ff8a5c"/><path d="M37 13l-4 14M50 21l-10 9M54 37l-13-1M44 51l-7-8" stroke="#d9532f" stroke-width="3"/><path d="M27 48L12 58l-1-15z" fill="#d9532f"/><circle cx="20" cy="19" r="2.8" fill="#12353a"/><path d="M14 16Q4 10 6 4M15 19Q4 18 2 26" fill="none" stroke="#d9532f" stroke-width="2.5"/>'},
+ tomato:{th:'มะเขือเทศ',many:'tomatoes',one:'a tomato',d:'<ellipse cx="32" cy="37" rx="23" ry="20" fill="#e23a35"/><path d="M15 34q2-9 11-11" fill="none" stroke="#ff9287" stroke-width="4"/><path d="M32 8v10M32 19l-13-3 9 8-3 8 7-6 7 6-3-8 9-8z" fill="#2f8f4e" stroke="#2f8f4e" stroke-width="3"/>'},
+ mushroom:{th:'เห็ด',many:'mushrooms',one:'a mushroom',d:'<path d="M24 34h16l3 20q-11 6-22 0z" fill="#f3dfbd"/><path d="M6 36Q8 8 32 8t26 28q-26 7-52 0z" fill="#a8643c"/><path d="M6 36q26-7 52 0-26 7-52 0z" fill="#e2bd93"/><g fill="#d9a477"><circle cx="24" cy="20" r="4"/><circle cx="41" cy="23" r="5"/></g>'},
+ chilli:{th:'พริก',many:'chillies',one:'a chilli',d:'<path d="M46 16Q56 46 8 56q30-12 24-38z" fill="#d92f3a"/><path d="M42 24q1 14-14 23" fill="none" stroke="#ff8a86" stroke-width="3"/><path d="M29 20q10-10 19-2" fill="none" stroke="#2f8f4e" stroke-width="7"/><path d="M39 14q0-8 7-10" fill="none" stroke="#2f8f4e" stroke-width="4"/>'}
+};
+// [customer, Thai, right reply, Thai, wrong, Thai, wrong, Thai]
+const HELLO=[
+ ['Good morning!','สวัสดีตอนเช้า!','Good morning! Welcome!','สวัสดีตอนเช้า ยินดีต้อนรับ!','Good night. Goodbye!','ราตรีสวัสดิ์ ลาก่อน!','Good job!','ทำได้ดีมาก!'],
+ ['Hi! How are you today?','สวัสดี วันนี้สบายดีไหม','I\'m fine, thanks. And you?','สบายดี ขอบคุณ แล้วคุณล่ะ','It\'s on Monday.','วันจันทร์','I\'m a cook.','ฉันเป็นคนทำอาหาร'],
+ ['Excuse me. Are you open?','ขอโทษนะ ร้านเปิดไหม','Yes, we are. Come in!','เปิดอยู่ เชิญเข้ามาเลย!','Yes, I do.','ใช่ (ใช้ตอบคำถาม Do you…?)','No, thank you.','ไม่เป็นไร ขอบคุณ'],
+ ['Hello! Is this seat free?','สวัสดี ที่นั่งนี้ว่างไหม','Yes. Please sit down.','ว่าง เชิญนั่งเลย','Yes, it\'s forty baht.','ใช่ ราคา 40 บาท','Yes, I am hungry.','ใช่ ฉันหิว'],
+ ['Hello! Do you speak English?','สวัสดี คุณพูดภาษาอังกฤษไหม','Yes, I do. A little.','พูดได้ นิดหน่อย','Yes, I am.','ใช่ (ใช้ตอบคำถาม Are you…?)','Yes, it is.','ใช่ (ใช้ตอบคำถาม Is it…?)'],
+ ['Hi! It\'s very hot today.','สวัสดี วันนี้ร้อนมาก','Yes, it is. Come and sit down.','ใช่ ร้อนจริง มานั่งก่อน','Yes, it\'s snowing.','ใช่ หิมะกำลังตก','Yes, you can.','ใช่ คุณทำได้']];
+const EXTRA=[
+ ['Is it very spicy?','มันเผ็ดมากไหม','No, it isn\'t. Just a little.','ไม่ แค่นิดหน่อย','No, it doesn\'t.','ไม่ (ใช้ตอบคำถาม Does it…?)','No, you can\'t.','ไม่ คุณทำไม่ได้'],
+ ['Could I have some water, please?','ขอน้ำหน่อยได้ไหม','Sure. Here you are.','ได้เลย นี่น้ำ','Sure. Where are you?','ได้ คุณอยู่ที่ไหน','No, I\'m not thirsty.','ไม่ ฉันไม่หิวน้ำ'],
+ ['Where is the toilet?','ห้องน้ำอยู่ที่ไหน','It\'s behind the shop.','อยู่หลังร้าน','It\'s at five o\'clock.','ตอนห้าโมง','It\'s fifty baht.','ราคา 50 บาท'],
+ ['What time do you close?','ร้านปิดกี่โมง','At nine o\'clock.','ตอนสามทุ่ม','On the table.','บนโต๊ะ','For two people.','สำหรับสองคน'],
+ ['Can I take this home?','เอากลับบ้านได้ไหม','Of course. I\'ll get you a box.','ได้แน่นอน เดี๋ยวหยิบกล่องให้','Of course. I\'m at home.','แน่นอน ฉันอยู่บ้าน','Yes, you are.','ใช่ (ใช้ตอบคำถาม Am I…?)'],
+ ['How long will it take?','ใช้เวลานานแค่ไหน','About five minutes.','ประมาณห้านาที','About five metres.','ประมาณห้าเมตร','Every morning.','ทุกเช้า']];
+const PAY=[['How much is it?','ราคาเท่าไร'],['Can I have the bill, please?','ขอบิลด้วย'],['I\'d like to pay, please.','ขอจ่ายเงินหน่อย']];
+const BYE=[
+ ['That was delicious! Thank you.','อร่อยมาก ขอบคุณ','You\'re welcome!','ด้วยความยินดี!','No, thank you.','ไม่เป็นไร ขอบคุณ (ใช้ปฏิเสธ)','Yes, please.','เอาสิ ขอบคุณ'],
+ ['See you tomorrow!','เจอกันพรุ่งนี้!','See you! Have a nice day.','เจอกัน ขอให้เป็นวันที่ดี','I saw you yesterday.','ฉันเห็นคุณเมื่อวาน','Nice to meet you.','ยินดีที่ได้รู้จัก'],
+ ['I really liked the food!','ฉันชอบอาหารมาก!','I\'m glad you liked it!','ดีใจที่คุณชอบ!','I\'m sorry to hear that.','เสียใจที่ได้ยินแบบนั้น','I don\'t like you.','ฉันไม่ชอบคุณ'],
+ ['Keep the change!','ไม่ต้องทอน!','Thank you so much!','ขอบคุณมาก!','Yes, I changed it.','ใช่ ฉันเปลี่ยนแล้ว','No, it\'s closed.','ไม่ มันปิดแล้ว']];
+const ORDER=[['I\'d like ',', please.','ขอ'],['Can I have ',', please?','ขอ'],['Could I get ',', please?','ขอ'],['I\'ll have ',', please.','เอา']];
+const NUM=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+const word=n=>n<20?NUM[n]:TENS[Math.floor(n/10)]+(n%10?'-'+NUM[n%10]:'');
+const phrase=(k,n)=>FOOD[k].many?n===1?FOOD[k].one:NUM[n]+' '+FOOD[k].many:'some '+k;
+const thPhrase=(k,n)=>FOOD[k].th+(FOOD[k].many?' '+n:'');
+const list=(a,and)=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+and+a.at(-1);
+const food=k=>'<svg viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+FOOD[k].d+'</svg>';
+// ---- customers: cat, elephant, frog, rabbit, bear, chick ----
+const ANIMALS=[
+ {c:'#f4a24a',l:'#ffe3bd',s:'#3b6fc4',pitch:1.25,ears:'<path d="M52 66L48 16l38 24zM148 66l4-50-38 24z" fill="C"/><path d="M58 52l-2-22 18 12zM142 52l2-22-18 12z" fill="#ffb8b0"/>',face:'<path d="M92 98h16l-8 9z" fill="#c4505a"/><path d="M40 98l26 4M40 114l26-3M160 98l-26 4M160 114l-26-3" stroke="#a8622a" stroke-width="3"/><path d="M100 40v14M86 42l3 10M114 42l-3 10" stroke="#c8702a" stroke-width="6"/>',my:112},
+ {c:'#8fa9bd',l:'#b9cddb',s:'#e8a020',pitch:.75,ears:'<ellipse cx="40" cy="82" rx="34" ry="40" fill="C"/><ellipse cx="160" cy="82" rx="34" ry="40" fill="C"/><ellipse cx="42" cy="84" rx="21" ry="27" fill="#f2b8c0"/><ellipse cx="158" cy="84" rx="21" ry="27" fill="#f2b8c0"/>',face:'<path d="M100 94q-2 30 6 40t18 2" fill="none" stroke="#7892a6" stroke-width="21"/><path d="M92 108h15M92 120h15" stroke="#647d90" stroke-width="3"/>',my:116,mx:74},
+ {c:'#6fbf5a',l:'#c9ecab',s:'#d92f3a',pitch:.95,ears:'<circle cx="66" cy="46" r="22" fill="C"/><circle cx="134" cy="46" r="22" fill="C"/><circle cx="66" cy="44" r="14" fill="#fff"/><circle cx="134" cy="44" r="14" fill="#fff"/>',face:'<path d="M94 88v3M106 88v3" stroke="#3b7a2e" stroke-width="4"/>',my:104,ey:45,ex:34,wide:1},
+ {c:'#fff6ee',l:'#fff',s:'#8b4fa8',pitch:1.4,ears:'<ellipse cx="76" cy="26" rx="15" ry="42" fill="C"/><ellipse cx="124" cy="26" rx="15" ry="42" fill="C"/><ellipse cx="76" cy="28" rx="7" ry="31" fill="#ffb8c4"/><ellipse cx="124" cy="28" rx="7" ry="31" fill="#ffb8c4"/>',face:'<ellipse cx="100" cy="98" rx="7" ry="5" fill="#e8718a"/>',my:110},
+ {c:'#8a5638',l:'#e3bd92',s:'#2f8f4e',pitch:.65,ears:'<circle cx="56" cy="46" r="20" fill="C"/><circle cx="144" cy="46" r="20" fill="C"/><circle cx="56" cy="46" r="10" fill="#e3bd92"/><circle cx="144" cy="46" r="10" fill="#e3bd92"/>',face:'<ellipse cx="100" cy="98" rx="10" ry="7" fill="#3a2016"/>',my:110},
+ {c:'#ffd84f',l:'#ffeb9c',s:'#e56a9b',pitch:1.5,ears:'<path d="M100 40Q84 24 92 12q8 4 8 14 4-12 13-12 2 14-13 26z" fill="#f0b020"/>',face:'<path d="M84 96q16-12 32 0-16 16-32 0z" fill="#f08a24"/><path d="M84 96h32" stroke="#c46412" stroke-width="2.5"/>',my:114}];
+function guest(i,mood){
+  const a=ANIMALS[i],ey=a.ey??80,ex=a.ex??24,my=a.my,mx=a.mx??100,w=a.wide?24:11,I='#1b2b2e';
+  const eye=x=>mood==='happy'?`<path d="M${x-8} ${ey+3}q8-12 16 0" fill="none" stroke="${I}" stroke-width="5"/>`:`<ellipse cx="${x}" cy="${ey}" rx="6.5" ry="8" fill="${I}"/><circle cx="${x+2}" cy="${ey-3}" r="2.4" fill="#fff"/>`;
+  const mouth=mood==='puzzled'?`<path d="M${mx-w} ${my+7}q${w/2}-9 ${w} 0t${w} 0" fill="none" stroke="${I}" stroke-width="4"/><path d="M${90-ex} ${ey-18}l18 5M${92+ex} ${ey-20}l17-5" stroke="${I}" stroke-width="4"/>`
+    :mood==='happy'?`<path d="M${mx-w-2} ${my}h${2*w+4}q-2 18-${w+2} 18t-${w+2}-18z" fill="#8c2430"/>`
+    :`<path d="M${mx-w} ${my}q${w} 14 ${2*w} 0" fill="none" stroke="${I}" stroke-width="4"/>`;
+  return `<svg viewBox="0 -18 200 218" preserveAspectRatio="xMidYMax meet" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M36 204q0-62 64-62t64 62z" fill="${a.s}"/><path d="M120 146q44 8 44 58h-28q4-34-16-58z" fill="#0002"/><path d="M80 145q20 22 40 0" fill="none" stroke="#fff" stroke-width="7"/>${a.ears.replaceAll('"C"',`"${a.c}"`)}<ellipse cx="100" cy="90" rx="58" ry="54" fill="${a.c}"/><ellipse cx="100" cy="108" rx="35" ry="28" fill="${a.l}"/>${a.face}${eye(100-ex)}${eye(100+ex)}<ellipse cx="56" cy="102" rx="9" ry="6" fill="#ff7f7f88"/><ellipse cx="144" cy="102" rx="9" ry="6" fill="#ff7f7f88"/>${mouth}</svg>`;
+}
+// ---- state (plain JSON, so an update can put a running game back) ----
+let S={screen:'start'},day=+store.get('day')||1,coins=+store.get('coins')||0,level=Math.min(2,+store.get('level')||0),sound=store.get('sound')!=='0',missed,timer;
+try{missed=new Set(JSON.parse(store.get('missed'))||[])}catch{missed=new Set()}
+const save=()=>{store.set('day',day);store.set('coins',coins);store.set('missed',JSON.stringify([...missed]))};
+// a missed phrase comes back about half the time until it is answered right
+const choose=(rows,used)=>{const fresh=rows.filter(r=>!used.includes(r[0])),pool=fresh.length?fresh:rows,m=pool.filter(r=>missed.has(r[0]));return m.length&&rnd(2)?pick(m):pick(pool)};
+function talk(row){const o=[[row[2],row[3],1],[row[4],row[5]],[row[6],row[7]]];return{kind:'talk',key:row[0],en:row[0],th:row[1],opts:shuffle(o).map(([en,th,ok])=>({en,th,ok:!!ok}))}}
+function order(L){
+  const keys=Object.keys(FOOD),base=pick(keys.filter(k=>FOOD[k].base)),side=shuffle(keys.filter(k=>!FOOD[k].base));
+  const due=side.filter(k=>missed.has(k)&&rnd(2)),rest=[...due,...side.filter(k=>!due.includes(k))];
+  const want={[base]:1};for(const k of shuffle(rest.slice(0,L.n-1)))want[k]=FOOD[k].many?1+rnd(L.max):1;
+  const items=Object.entries(want),f=pick(ORDER),no=L.no&&rnd(2)?rest[L.n-1]:null;
+  const [b,...o]=items.map(([k,n])=>phrase(k,n)),[tb,...to]=items.map(([k,n])=>thPhrase(k,n));
+  return{kind:'cook',en:f[0]+b+' with '+list(o,' and ')+f[1]+(no?' No '+(FOOD[no].many||no)+'!':''),th:f[2]+tb+' ใส่'+list(to,' และ')+(no?' ไม่ใส่'+FOOD[no].th:''),want,plate:{},hide:!!L.listen};
+}
+function pay(){
+  const p=rnd(3)?5*(6+rnd(13)):13+rnd(7),t=Math.floor(p/10),u=p%10;
+  // easily confused numbers first: fifteen/fifty, 45/54
+  const c=[p<20?u*10:0,u>1?u*10+t:0,p+10,p>25?p-10:p+20,p-20].filter(x=>x>9&&x<100&&x!==p);
+  const o=[p,...[...new Set(c)].slice(0,2)],[en,th]=pick(PAY);
+  return{kind:'talk',key:'pay',price:p,en,th,opts:shuffle(o).map(n=>({en:"It's "+word(n)+' baht.',th:'ราคา '+n+' บาท',ok:n===p}))};
+}
+function newGuest(){
+  const L=LEVELS[level],h=choose(HELLO,S.used),b=choose(BYE,S.used),x=L.extra?choose(EXTRA,S.used):null;
+  S.used.push(h[0],b[0]);if(x)S.used.push(x[0]);
+  let a;do a=rnd(ANIMALS.length);while(a===S.animal);S.animal=a;
+  S.steps=[talk(h),order(L),...(x?[talk(x)]:[]),pay(),talk(b)];S.i=0;S.enter=true;ask();
+}
+const step=()=>S.steps[S.i];
+function ask(){S.mood='calm';S.tried=false;S.done=false;S.showTh=false;S.said=null;render();say(step().en)}
+function startDay(){clearTimeout(timer);S={screen:'play',served:0,used:[],right:0,total:0,review:[],earned:0,animal:-1};newGuest()}
+function miss(en,th,key){S.tried=true;S.mood='puzzled';if(key)missed.add(key);if(!S.review.some(r=>r.en===en))S.review.push({en,th});save()}
+function good(wait){
+  S.done=true;S.mood='happy';S.total++;const got=(S.tried?0:5)+(step().price||0);if(!S.tried)S.right++;S.earned+=got;coins+=got;
+  save();chime();render();clearTimeout(timer);timer=setTimeout(next,wait);
+}
+function next(){
+  if(S.screen!=='play'||!S.done)return;
+  if(++S.i<S.steps.length)return ask();
+  if(++S.served<GUESTS_PER_DAY)return newGuest();
+  S.screen='end';day++;save();render();
+}
+function reply(o){
+  if(S.done||o.tried)return;const q=step();
+  if(o.ok){if(!S.tried)missed.delete(q.key);say(o.en,1,true);return good(1100+o.en.length*60)}
+  o.tried=true;const r=q.opts.find(x=>x.ok);
+  miss(q.en+' – '+r.en,q.th+' – '+r.th,q.price?null:q.key);buzz();render();shake();
+}
+function add(k){const q=step();if(S.done||(q.plate[k]||0)>=5||(!q.plate[k]&&Object.keys(q.plate).length>=5))return;q.plate[k]=(FOOD[k].many?q.plate[k]||0:0)+1;S.said=null;S.mood='calm';pop();say(k,1,true);render()}
+function take(k){const q=step();if(S.done)return;if(--q.plate[k]<1)delete q.plate[k];S.said=null;S.mood='calm';pop();render()}
+function serve(){
+  const q=step(),bad=[];if(S.done)return;
+  for(const k of Object.keys(FOOD)){
+    const w=q.want[k]||0,p=q.plate[k]||0,m=FOOD[k].many;if(w===p)continue;
+    missed.add(k);
+    if(!w)bad.push(["I didn't order "+(m||k)+'.','ฉันไม่ได้สั่ง'+FOOD[k].th]);
+    else if(!p)bad.push(['Where '+(w>1||k==='noodles'?'are':'is')+' my '+(w>1?m:k)+'?',FOOD[k].th+'ของฉันอยู่ไหน']);
+    else bad.push(['I asked for '+phrase(k,w)+', not '+NUM[p]+'.','ฉันสั่ง'+thPhrase(k,w)+' ไม่ใช่ '+p]);
+  }
+  if(!bad.length){if(!S.tried)for(const k in q.want)missed.delete(k);S.said=['Perfect! Thank you.','เยี่ยมเลย ขอบคุณ'];good(1900);return say(S.said[0])}
+  S.said=['Sorry. '+bad[0][0],'ขอโทษนะ '+bad[0][1]];miss(q.en,q.th);buzz();render();shake();say(S.said[0]);
+}
+// ---- sound ----
+let ac;
+function wake(){if(!sound)return;try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}}
+function tone(f,at,len,vol=.16){if(!sound||!ac)return;const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime+at;o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(vol,s);v.gain.exponentialRampToValueAtTime(.0001,s+len);o.connect(v).connect(ac.destination);o.start(s);o.stop(s+len)}
+const chime=()=>[523,659,784].forEach((f,i)=>tone(f,i*.08,.35)),buzz=()=>[247,208].forEach((f,i)=>tone(f,i*.12,.25)),pop=()=>tone(440,0,.09);
+function say(text,rate=1,me){
+  if(!sound||!window.speechSynthesis)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=[.85,.92,1][level]*rate;u.pitch=me?1:ANIMALS[S.animal]?.pitch??1;
+    const v=speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));u.voice=v.find(v=>/Samantha|Ava|Google/.test(v.name))||v.find(v=>v.default)||null;
+    speechSynthesis.speak(u)}catch{}
+}
+// ---- drawing ----
+const el=(tag,cls,text,fn)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(fn)e.onclick=fn;return e};
+const shake=()=>{const g=$('guest');g.classList.remove('no');void g.offsetWidth;g.classList.add('no')};
+const heard=()=>S.said||[step().en,step().th];
+function render(){
+  const play=S.screen==='play',q=play?step():null,P=$('panel');
+  $('day').textContent='วันที่ '+(S.screen==='end'?day-1:day);$('coins').textContent=coins.toLocaleString('en')+' บาท';
+  $('dots').replaceChildren(...Array.from({length:GUESTS_PER_DAY},(_,i)=>el('i',i<(S.served||0)?'on':'')));$('dots').hidden=!play;
+  $('on').style.display=sound?'':'none';$('off').style.display=sound?'none':'';$('snd').setAttribute('aria-pressed',sound);
+  const g=$('guest');g.className=S.enter?'in':'';S.enter=false;g.innerHTML=guest(play?S.animal:S.screen==='end'?4:0,play?S.mood:'happy');
+  $('tools').hidden=!play;$('counter').hidden=S.screen==='end';$('tag').hidden=!q?.price;$('plate').hidden=!!q?.price;$('plate').replaceChildren();P.replaceChildren();$('thai').hidden=false;
+  if(S.screen==='start'){
+    $('line').textContent="Hello! I'm hungry!";$('thai').textContent='สวัสดี ฉันหิวแล้ว!';
+    ['rice','egg','basil'].forEach(k=>{const b=el('button');b.innerHTML=food(k);b.tabIndex=-1;b.setAttribute('aria-hidden',true);$('plate').append(b)});
+    const lv=el('div');lv.id='levels';LEVELS.forEach((l,i)=>{const b=el('button','',l.name,()=>{level=i;store.set('level',i);render()});b.append(el('small','',l.note));b.setAttribute('aria-pressed',i===level);lv.append(b)});
+    P.append(el('h1','','ร้านตามสั่ง'),el('p','mid','คุยกับลูกค้าเป็นภาษาอังกฤษทุกขั้นตอน'),lv,el('button','go','เปิดร้าน',()=>{wake();startDay()}));return;
+  }
+  if(S.screen==='end'){
+    const all=S.right===S.total;
+    $('line').textContent=all?'You are amazing!':'Great work today!';$('thai').textContent=all?'คุณสุดยอดมาก!':'วันนี้ทำได้ดีมาก!';
+    P.append(el('h2','','ปิดร้านวันที่ '+(day-1)),el('p','mid','ถูกตั้งแต่ครั้งแรก '+S.right+'/'+S.total+' · ได้เงิน '+S.earned+' บาท'));
+    if(S.review.length){const r=el('div');r.id='review';S.review.forEach(x=>{const b=el('button','',x.en,()=>say(x.en,.85,true));b.append(el('small','',x.th));r.append(b)});P.append(el('p','mid','แตะเพื่อฟังประโยคที่พลาด'),r)}
+    P.append(el('button','go','เปิดร้านวันที่ '+day,()=>{wake();startDay()}),el('button','say','เปลี่ยนระดับ',()=>{S={screen:'start'};render()}));return;
+  }
+  const [en,th]=heard(),hidden=q.hide&&!S.said;
+  $('line').textContent=hidden?'ฟังแล้วหยิบให้ครบ':en;$('thai').textContent=S.showTh||S.done?th:'';$('thai').hidden=!$('thai').textContent;
+  $('tr').textContent=hidden?'ดูข้อความ':'แปล';$('tr').hidden=S.showTh||S.done;
+  if(q.price)$('tag').textContent=q.price+' บาท';
+  if(q.kind==='cook'){
+    const n=Object.keys(q.plate).length;
+    for(const [k,c] of Object.entries(q.plate)){const b=el('button','',null,()=>take(k));b.innerHTML=food(k);b.append(FOOD[k].many?c+' '+(c>1?FOOD[k].many:k):k);b.setAttribute('aria-label','เอา '+k+' ออก');$('plate').append(b)}
+    const G=el('div');G.id='grid';for(const k in FOOD){const b=el('button','',null,()=>add(k));b.innerHTML=food(k);b.setAttribute('aria-label',k);b.dataset.k=k;if(q.plate[k])b.append(el('b','',q.plate[k]));G.append(b)}
+    const go=el('button','go','Here you are!',serve);go.id='serve';go.disabled=!n||S.done;
+    const h=el('p','',n?'แตะของในจานเพื่อเอาออก':'แตะวัตถุดิบตามที่ลูกค้าสั่ง');h.id='hint';P.append(h,G,go);
+  }else{
+    const h=el('p','',q.price?'บอกราคาลูกค้า':'ตอบลูกค้าว่าอย่างไรดี');h.id='hint';P.append(h);
+    q.opts.forEach(o=>{const show=o.tried||S.done&&o.ok,b=el('button','say'+(o.tried?' no':show?' yes':''),o.en,()=>reply(o));b.lang='en';if(show){const s=el('small','',o.th);s.lang='th';b.append(s)}P.append(b)});
+  }
+}
+$('hear').onclick=()=>{wake();say(heard()[0])};$('slow').onclick=()=>{wake();say(heard()[0],.65)};
+$('tr').onclick=()=>{const q=step();if(q.hide&&!S.said)q.hide=false;else S.showTh=true;render()};
+$('snd').onclick=()=>{sound=!sound;store.set('sound',sound?1:0);if(!sound)window.speechSynthesis?.cancel();wake();render();if(S.screen==='play')say(heard()[0])};
+addEventListener('pointerup',wake);addEventListener('contextmenu',e=>e.preventDefault());
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+function boot(d){if(d?.screen==='play'&&d.steps)S=d;render();if(S.done)timer=setTimeout(next,1200)}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+if(self===top&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

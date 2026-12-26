@@ -1,5 +1,5 @@
 // Network first, so updates show at once; the saved copy is used when offline.
-const CACHE = 'khanom-chan-v1'
+const CACHE = 'order-please-v1'
 self.addEventListener('install', (e) => {
   self.skipWaiting()
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'icon.png', 'manifest.webmanifest'])))

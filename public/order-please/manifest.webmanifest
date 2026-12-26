@@ -1,12 +1,12 @@
 {
-  "name": "ขนมชั้น",
-  "short_name": "ขนมชั้น",
+  "name": "ร้านตามสั่ง",
+  "short_name": "ร้านตามสั่ง",
   "lang": "th",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffc64a",
-  "theme_color": "#ffc64a",
+  "background_color": "#0b5158",
+  "theme_color": "#0b5158",
   "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
 }
