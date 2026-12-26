@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ร้านตามสั่ง</title>
-<meta name="claude:search" content="ร้านตามสั่ง (Order, please!) is a relaxed cooking-stall game for iPhone that practises English at every step. Animal customers greet you, order food, ask questions and pay in spoken English; you choose replies and tap ingredients onto a plate. Three levels, Thai translations on tap, no timer, and a review of missed phrases each day. A bright Thai street-food stall; similar to restaurant and order-taking games.">
+<meta name="claude:search" content="ร้านตามสั่ง (Order, please!) is a relaxed cooking-stall game for iPhone that practises English at every step. Animal customers greet you, order food, ask questions and pay in spoken English; you choose replies and tap ingredients onto a plate. Three levels, no timer, Thai translations on tap; new food, guests and phrases unlock each day, and earnings buy shop decorations. A bright Thai street-food stall; similar to restaurant and order-taking games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#24737a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,11 +23,11 @@ body{background:var(--deep);color:var(--ink);font:500 17px/1.45 Mali,Thonburi,sa
 button{font:inherit;font-weight:600;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 p{margin:0}[hidden]{display:none!important}
-header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 6px) 14px 6px;display:flex;align-items:center;gap:12px;font-weight:500}
-header>span:nth-child(2){margin-left:auto}
-#snd{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center;padding:0;flex:none}
+header{background:var(--aw);color:#fff;padding:calc(env(safe-area-inset-top) + 6px) 14px 6px;display:flex;align-items:center;gap:10px;font-weight:500}
+header>span{white-space:nowrap}header>span:nth-child(2){margin-left:auto}
+#snd{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--aw);display:grid;place-items:center;padding:0;flex:none}
 #dots{display:flex;gap:5px}#dots i{width:11px;height:11px;border-radius:50%;background:#ffffff55}#dots .on{background:var(--sun)}
-#awning{height:26px;flex:none;position:relative;z-index:1;background:radial-gradient(circle at 20px 6px,#fff 19.5px,#0000 20px) 0 0/80px 26px,radial-gradient(circle at 60px 6px,var(--red) 19.5px,#0000 20px) 0 0/80px 26px}
+#awning{height:26px;flex:none;position:relative;z-index:1;background:radial-gradient(circle at 20px 6px,#fff 19.5px,#0000 20px) 0 0/80px 26px,radial-gradient(circle at 60px 6px,var(--aw) 19.5px,#0000 20px) 0 0/80px 26px}
 #scene{flex:1;min-height:0;position:relative;margin-top:-26px;padding-top:32px;display:flex;flex-direction:column;background:linear-gradient(#a9e2ee,#fdf0d8 80%);overflow:hidden}
 #bg{position:absolute;inset:0;width:100%;height:100%}
 #bubble{position:relative;z-index:1;margin:0 14px;background:#fff;border-radius:26px;padding:10px 18px 10px;box-shadow:0 4px 0 #4b303820}
@@ -37,8 +37,8 @@ header>span:nth-child(2){margin-left:auto}
 #tools{display:flex;gap:8px;margin-top:4px}
 #tools button{background:#d9f1ec;border-radius:22px;min-height:44px;padding:0 clamp(9px,3vw,14px);font-size:15px;white-space:nowrap}
 #guest{flex:1;min-height:0;position:relative;margin-top:10px}
-#guest svg{position:absolute;inset:0;width:100%;height:100%}
-#guest.in svg{animation:in .6s cubic-bezier(.3,1.5,.5,1)}
+#pal svg{position:absolute;inset:0;width:100%;height:100%}
+#pal.in svg{animation:in .6s cubic-bezier(.3,1.5,.5,1)}
 .bd,.hd,.ey,.el,.er,.ht,#plate svg{transform-box:fill-box;transform-origin:50% 100%}
 .bd{animation:breathe 2.6s ease-in-out infinite}.hd{animation:sway 4.2s ease-in-out infinite}.ey{transform-origin:50% 50%!important;animation:blink 4.4s infinite}
 .el{animation:ear 3.1s ease-in-out infinite}.er{animation:ear 3.1s ease-in-out .15s infinite reverse}
@@ -47,7 +47,7 @@ header>span:nth-child(2){margin-left:auto}
 @keyframes breathe{50%{transform:scale(1.02,1.035)}}@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) translateY(-2px)}}
 @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}@keyframes ear{0%,80%,100%{transform:rotate(0)}88%{transform:rotate(-6deg)}}
 @keyframes hop{to{transform:translateY(-7px) scale(1.02,.99)}}@keyframes float{from{transform:translateY(8px) scale(.5);opacity:0}30%{opacity:1}to{transform:translateY(-26px);opacity:0}}
-@keyframes pop{from{transform:translateY(-22px) scale(.6)}60%{transform:scale(1.15,.85)}}#guest.no svg{animation:no .35s}
+@keyframes pop{from{transform:translateY(-22px) scale(.6)}60%{transform:scale(1.15,.85)}}#pal.no svg{animation:no .35s}
 @keyframes in{from{transform:translateX(70%)}}@keyframes no{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 #counter{flex:none;height:84px;background:linear-gradient(#ffd9a0 0 12px,#eeb074 12px);position:relative;display:flex;justify-content:center;align-items:flex-start}
 #plate{position:relative;top:-16px;width:min(88%,380px);height:84px;border-radius:50%/54%;background:#fff;box-shadow:inset 0 -5px 0 5px #ffe3e3,inset 0 0 0 8px #fff,0 6px 0 #a8643a55;display:flex;justify-content:center;align-items:center;gap:7px;padding:0 18px}
@@ -76,7 +76,29 @@ h2{margin:0;font-size:25px;font-weight:700;text-align:center;line-height:1.5}
 #review button{background:#195a61;color:#fff;border-radius:13px;min-height:48px;text-align:left;padding:6px 14px;font-size:16px;line-height:1.3}
 #review small{display:block;line-height:1.55;margin-top:2px;font-size:14px;font-weight:500}
 .mid{text-align:center}
-@media(max-height:600px){#panel{padding-top:8px}#panel:has(#grid) #hint{display:none}#tools button{min-height:40px}#plate{width:94%;gap:5px;padding:0 10px}#plate button{font-size:12px}.mid{font-size:15px}#review{max-height:17vh}h2{line-height:1.35}#line{font-size:17px}#counter{height:74px}.say{min-height:48px;font-size:17px}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pal{position:absolute;inset:0}#dleft,#dright{position:absolute;bottom:-4px;height:min(94%,78px);aspect-ratio:1}#dleft{left:3%}#dright{right:3%}#dleft svg,#dright svg{height:100%;width:100%}
+#app{--aw:#cf4553}#app[data-awning=pink]{--aw:#c24a7c}#app[data-awning=blue]{--aw:#3f6fb5}#app[data-awning=green]{--aw:#2b806c}
+[data-sky=pink] #scene,.sky-pink{background:linear-gradient(#f3b7dc,#fff0e2 80%)}[data-sky=sunset] #scene,.sky-sunset{background:linear-gradient(#f58e7d,#ffe0a3 80%)}
+[data-sky=night] #scene,.sky-night{background:radial-gradient(circle at 22px 30px,#fff6cf 1.6px,#0000 2.2px) 0 0/74px 66px,radial-gradient(circle at 50px 12px,#fff6cf 1.1px,#0000 1.7px) 0 0/58px 48px,linear-gradient(#2b3a72,#8a86c9 85%)}
+[data-sky=sunset] #bg{opacity:.8}[data-sky=night] #bg{opacity:.62}
+[data-plate=mint] #plate,.plate-mint{background:#eefaf4!important;box-shadow:inset 0 0 0 7px #8fd6bd,0 6px 0 #a8643a55!important}
+[data-plate=dots] #plate,.plate-dots{background:radial-gradient(circle,#ffc4d6 3.5px,#0000 4px) 0 0/22px 20px #fff!important;box-shadow:inset 0 0 0 6px #ff9fb0,0 6px 0 #a8643a55!important}
+[data-plate=gold] #plate,.plate-gold{background:#fffaf0!important;box-shadow:inset 0 0 0 5px #f0bd3c,inset 0 0 0 9px #fff,inset 0 0 0 11px #f0bd3c,0 6px 0 #a8643a55!important}
+[data-cloth=stripe] #counter,.cloth-stripe{background:linear-gradient(#ffd9a0 0 12px,#0000 12px),repeating-linear-gradient(90deg,#fff 0 16px,#8cc8ee 16px 32px)}
+[data-cloth=check] #counter,.cloth-check{background:linear-gradient(#ffd9a0 0 12px,#0000 12px),repeating-linear-gradient(90deg,#ff7d8d66 0 14px,#0000 14px 28px),repeating-linear-gradient(#ff7d8d66 0 14px,#0000 14px 28px),#fff}
+[data-cloth=spots] #counter,.cloth-spots{background:linear-gradient(#ffd9a0 0 12px,#0000 12px),radial-gradient(circle,#fff 5px,#0000 5.6px) 0 0/26px 24px,#b79ae0}
+#tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}#tabs button{flex:none;background:#195a61;color:#fff;border-radius:22px;min-height:44px;padding:0 14px;font-size:15px}#tabs [aria-pressed=true]{background:#fff;color:var(--ink)}
+#wares,#learn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:9px}
+#wares button,#learn button{background:#fff;color:var(--ink);border-radius:20px;padding:7px 3px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px}
+#wares button{min-height:112px}#wares [aria-pressed=true]{box-shadow:0 0 0 4px var(--sun)}#wares small{margin-top:auto;font-size:13px;color:#76585f}#wares i{display:block;width:44px;height:44px;flex:none}
+.sw{border-radius:50%}.sw.left-none,.sw.right-none{background:none;border:3px dashed #d9c6c0}.awning-none{background:#cf4553}.awning-pink{background:#c24a7c}.awning-blue{background:#3f6fb5}.awning-green{background:#2b806c}.sky-none{background:#a9e2ee}.plate-none{background:#fff;box-shadow:inset 0 0 0 5px #ffe3e3}.cloth-none{background:#eeb074}
+#learn span{font-weight:700}#learn small{line-height:1.5;color:#76585f}#learn svg{height:clamp(36px,7vh,50px);width:100%}
+.two.main{grid-template-columns:3fr 2fr}.two .go,.two .say{margin-top:10px;min-height:54px}
+#plate.many{padding:0 16px;gap:3px}#plate.many button{white-space:normal;flex:0 1 66px;font-size:12px;min-height:70px;line-height:1.05}#plate.many svg{width:38px;height:38px}
+#line.long{font-size:17px;line-height:1.3}
+.note{margin-top:6px;color:var(--sun)}
+@media(max-height:600px){#line.long{font-size:15.5px}#wares button{min-height:102px}.say{margin-top:7px}#panel{padding-top:8px}#panel:has(#grid) #hint{display:none}#tools button{min-height:40px}#plate{width:94%;gap:5px;padding:0 10px}#plate button{font-size:12px}.mid{font-size:15px}#review{max-height:17vh}h2{line-height:1.35}#line{font-size:17px}#counter{height:74px}.say{min-height:48px;font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -99,7 +121,7 @@ h2{margin:0;font-size:25px;font-weight:700;text-align:center;line-height:1.5}
 <g fill="#fffbe8"><path d="M32 314v-18a11 11 0 0 1 22 0v18zM72 314v-18a11 11 0 0 1 22 0v18zM318 320v-16a10 10 0 0 1 20 0v16zM356 320v-16a10 10 0 0 1 20 0v16z"/></g>
 </svg>
 <div id="bubble"><p id="line" lang="en" aria-live="polite"></p><p id="thai"></p><div id="tools"><button id="hear">ฟังอีกครั้ง</button><button id="slow">ฟังช้าๆ</button><button id="tr">แปล</button></div></div>
-<div id="guest"></div>
+<div id="guest"><div id="dleft"></div><div id="dright"></div><div id="pal"></div></div>
 </main>
 <div id="counter"><div id="plate"></div><div id="tag"></div></div>
 <div id="panel"></div>
@@ -128,36 +150,133 @@ const FOOD={
  prawn:{th:'กุ้ง',many:'prawns',one:'a prawn',d:'<path d="M14 15Q7 9 9 3M20 12Q17 6 21 2" fill="none" stroke="#e07a5c" stroke-width="2.5"/><path d="M27 47c-8-3-17 0-19 6 5 1 8 1 10 1-1 2 0 4 1 6 7 0 11-5 12-10z" fill="#ff9d7d" stroke="#e07a5c" stroke-width="2.5"/><path d="M8 24C8 13 20 8 32 10c16 2 26 13 25 26S44 57 31 55c-6-1-8-9-2-12 6-2 11-3 11-7-1-4-7-1-14 0C15 37 8 33 8 24z" fill="#ffb59a" stroke="#e07a5c" stroke-width="2.5"/><path d="M41 14q-2 6-1 11M53 26q-6 1-10 5M54 42q-6-2-11-2M43 52q-2-5-5-7" fill="none" stroke="#e07a5c" stroke-width="2.2"/>'+face(23,23,.95)},
  tomato:{th:'มะเขือเทศ',many:'tomatoes',one:'a tomato',d:'<path d="M32 17c14-6 27 3 27 18S47 58 32 58 5 50 5 35s13-24 27-18z" fill="#ff8078" stroke="#d9534f" stroke-width="2.5"/><path d="M12 30q2-7 8-8" fill="none" stroke="#ffc3bb" stroke-width="4"/><path d="M32 18c-4-5-10-5-14-3 2 4 6 6 10 6 0 3 2 5 4 7 2-2 4-4 4-7 4 0 8-2 10-6-4-2-10-2-14 3zM32 18q-1-7 3-12" fill="#8fd488" stroke="#5a9f5f" stroke-width="2.5"/>'+face(32,39,1.15)},
  mushroom:{th:'เห็ด',many:'mushrooms',one:'a mushroom',d:'<path d="M21 34h22c0 8 5 13 3 19-2 5-26 5-28 0-2-6 3-11 3-19z" fill="#fff3de" stroke="#dcbf98" stroke-width="2.5"/><path d="M5 30C5 14 18 6 32 6s27 8 27 24c0 9-9 7-27 7S5 39 5 30z" fill="#dd9a74" stroke="#b56f4b" stroke-width="2.5"/><g fill="#fff0dd"><circle cx="21" cy="19" r="5"/><circle cx="40" cy="15" r="4"/><circle cx="48" cy="27" r="4.5"/><circle cx="32" cy="28" r="3"/></g>'+face(32,45,.9)},
- chilli:{th:'พริก',many:'chillies',one:'a chilli',d:'<path d="M22 18c10-7 28-3 31 9 3 16-14 30-39 31-5 0-6-5-1-6 12-3 14-9 10-17-3-6-6-13-1-17z" fill="#ff7b78" stroke="#d24b51" stroke-width="2.5"/><path d="M36 17q-2-9 5-14" fill="none" stroke="#5a9f5f" stroke-width="5"/><path d="M21 20c3-9 27-11 31 4-5 2-8-1-10-3-3 3-8 3-10 0-3 3-8 3-11-1z" fill="#8fd488" stroke="#5a9f5f" stroke-width="2.5"/>'+face(37,33,.95)}
+ chilli:{th:'พริก',many:'chillies',one:'a chilli',d:'<path d="M22 18c10-7 28-3 31 9 3 16-14 30-39 31-5 0-6-5-1-6 12-3 14-9 10-17-3-6-6-13-1-17z" fill="#ff7b78" stroke="#d24b51" stroke-width="2.5"/><path d="M36 17q-2-9 5-14" fill="none" stroke="#5a9f5f" stroke-width="5"/><path d="M21 20c3-9 27-11 31 4-5 2-8-1-10-3-3 3-8 3-10 0-3 3-8 3-11-1z" fill="#8fd488" stroke="#5a9f5f" stroke-width="2.5"/>'+face(37,33,.95)},
+ 'iced tea':{th:'ชาเย็น',treat:1,many:'iced teas',one:'an iced tea',d:'<path d="M38 20L44 3" stroke="#dd6a72" stroke-width="4"/><path d="M13 17h38l-5 38q-1 5-6 5H24q-5 0-6-5z" fill="#ffb46e" stroke="#d98a45" stroke-width="2.5"/><path d="M14 18h36l-1 8q-17 5-34 0z" fill="#fff4e0"/><rect x="20" y="25" width="9" height="8" rx="2.5" fill="#fff" opacity=".6"/><rect x="34" y="27" width="9" height="8" rx="2.5" fill="#fff" opacity=".6"/>'+face(32,44)},
+ water:{th:'น้ำเปล่า',treat:1,d:'<rect x="25" y="3" width="14" height="9" rx="3" fill="#6fb9d8" stroke="#4c93b5" stroke-width="2.5"/><path d="M26 12h12c0 6 9 7 9 15v28q0 6-6 6H23q-6 0-6-6V27c0-8 9-9 9-15z" fill="#d4f1fa" stroke="#4c93b5" stroke-width="2.5"/><path d="M17 31h30v18H17z" fill="#8fd3f0"/>'+face(32,40)},
+ mango:{th:'มะม่วง',treat:1,many:'mangoes',one:'a mango',d:'<path d="M39 12c14 3 21 16 17 29S38 60 24 57 4 43 9 31s17-22 30-19z" fill="#ffcf5a" stroke="#e8a02e" stroke-width="2.5"/><path d="M15 32q4-9 12-13" fill="none" stroke="#fff0bd" stroke-width="4"/><path d="M39 12q1-7 6-9M42 11c5-7 13-6 17-2-4 6-11 7-17 2z" fill="#8fd488" stroke="#5a9f5f" stroke-width="2.5"/>'+face(32,38,1.1)},
+ 'ice cream':{th:'ไอศกรีม',treat:1,d:'<path d="M17 34l12 25q3 4 6 0l12-25z" fill="#f2c184" stroke="#cf9550" stroke-width="2.5"/><path d="M23 44l9-9M29 55l13-14M41 44l-9-9" stroke="#cf9550" stroke-width="2"/><path d="M12 33c-3-14 7-28 20-28s23 14 20 28c-3 6-8 4-10 1-3 5-9 5-11 0-3 5-8 5-10 0-2 4-7 4-9-1z" fill="#ffc4d6" stroke="#e58fa9" stroke-width="2.5"/>'+face(32,22)},
+ carrot:{th:'แครอท',many:'carrots',one:'a carrot',d:'<path d="M32 19Q20 14 19 4q12 1 13 15 1-14 14-15-1 11-14 15z" fill="#8fd488" stroke="#5a9f5f" stroke-width="2.5"/><path d="M15 29c0-15 34-15 34 0 0 13-9 31-17 31S15 42 15 29z" fill="#ffab66" stroke="#e0803a" stroke-width="2.5"/><path d="M17 41h6M41 47h5M28 52h5" stroke="#e0803a" stroke-width="2.2"/>'+face(32,32)},
+ banana:{th:'กล้วย',treat:1,many:'bananas',one:'a banana',d:'<path d="M46 5q5-2 7 2l-2 7c8 20-6 42-31 44-8 1-14-3-13-7 21-4 33-17 36-37z" fill="#ffe37a" stroke="#e0b23a" stroke-width="2.5"/><path d="M46 5q5-2 7 2l-2 7-8 0z" fill="#b98a5a"/>'+'<g transform="rotate(-42 41 37)">'+face(41,37,.85)+'</g>'},
+ coconut:{th:'มะพร้าว',treat:1,many:'coconuts',one:'a coconut',d:'<path d="M37 15L47 2" stroke="#dd6a72" stroke-width="4"/><path d="M6 36c0-13 10-22 26-22s26 9 26 22-9 24-26 24S6 49 6 36z" fill="#b7dd8f" stroke="#7aa858" stroke-width="2.5"/><ellipse cx="32" cy="20" rx="19" ry="7" fill="#fffdf6" stroke="#7aa858" stroke-width="2.5"/>'+face(32,41,1.1)},
+ milk:{th:'นม',treat:1,d:'<path d="M15 24L23 9h18l8 15z" fill="#a9daf5" stroke="#5a9fcc" stroke-width="2.5"/><rect x="22" y="3" width="20" height="8" rx="3" fill="#fff" stroke="#5a9fcc" stroke-width="2.5"/><rect x="14" y="24" width="36" height="37" rx="6" fill="#fff" stroke="#5a9fcc" stroke-width="2.5"/><path d="M15 50q9-5 17 0t17 0v6q0 4-5 4H20q-5 0-5-4z" fill="#d4f1fa"/>'+face(32,37,1.1)}
 };
-// [customer, Thai, right reply, Thai, wrong, Thai, wrong, Thai]
-const HELLO=[
- ['Good morning!','สวัสดีตอนเช้า!','Good morning! Welcome!','สวัสดีตอนเช้า ยินดีต้อนรับ!','Good night. Goodbye!','ราตรีสวัสดิ์ ลาก่อน!','Good job!','ทำได้ดีมาก!'],
- ['Hi! How are you today?','สวัสดี วันนี้สบายดีไหม','I\'m fine, thanks. And you?','สบายดี ขอบคุณ แล้วคุณล่ะ','It\'s on Monday.','วันจันทร์','I\'m a cook.','ฉันเป็นคนทำอาหาร'],
- ['Excuse me. Are you open?','ขอโทษนะ ร้านเปิดไหม','Yes, we are. Come in!','เปิดอยู่ เชิญเข้ามาเลย!','Yes, I do.','ใช่ (ใช้ตอบคำถาม Do you…?)','No, thank you.','ไม่เป็นไร ขอบคุณ'],
- ['Hello! Is this seat free?','สวัสดี ที่นั่งนี้ว่างไหม','Yes. Please sit down.','ว่าง เชิญนั่งเลย','Yes, it\'s forty baht.','ใช่ ราคา 40 บาท','Yes, I am hungry.','ใช่ ฉันหิว'],
- ['Hello! Do you speak English?','สวัสดี คุณพูดภาษาอังกฤษไหม','Yes, I do. A little.','พูดได้ นิดหน่อย','Yes, I am.','ใช่ (ใช้ตอบคำถาม Are you…?)','Yes, it is.','ใช่ (ใช้ตอบคำถาม Is it…?)'],
- ['Hi! It\'s very hot today.','สวัสดี วันนี้ร้อนมาก','Yes, it is. Come and sit down.','ใช่ ร้อนจริง มานั่งก่อน','Yes, it\'s snowing.','ใช่ หิมะกำลังตก','Yes, you can.','ใช่ คุณทำได้']];
-const EXTRA=[
- ['Is it very spicy?','มันเผ็ดมากไหม','No, it isn\'t. Just a little.','ไม่ แค่นิดหน่อย','No, it doesn\'t.','ไม่ (ใช้ตอบคำถาม Does it…?)','No, you can\'t.','ไม่ คุณทำไม่ได้'],
- ['Could I have some water, please?','ขอน้ำหน่อยได้ไหม','Sure. Here you are.','ได้เลย นี่น้ำ','Sure. Where are you?','ได้ คุณอยู่ที่ไหน','No, I\'m not thirsty.','ไม่ ฉันไม่หิวน้ำ'],
- ['Where is the toilet?','ห้องน้ำอยู่ที่ไหน','It\'s behind the shop.','อยู่หลังร้าน','It\'s at five o\'clock.','ตอนห้าโมง','It\'s fifty baht.','ราคา 50 บาท'],
- ['What time do you close?','ร้านปิดกี่โมง','At nine o\'clock.','ตอนสามทุ่ม','On the table.','บนโต๊ะ','For two people.','สำหรับสองคน'],
- ['Can I take this home?','เอากลับบ้านได้ไหม','Of course. I\'ll get you a box.','ได้แน่นอน เดี๋ยวหยิบกล่องให้','Of course. I\'m at home.','แน่นอน ฉันอยู่บ้าน','Yes, you are.','ใช่ (ใช้ตอบคำถาม Am I…?)'],
- ['How long will it take?','ใช้เวลานานแค่ไหน','About five minutes.','ประมาณห้านาที','About five metres.','ประมาณห้าเมตร','Every morning.','ทุกเช้า']];
-const PAY=[['How much is it?','ราคาเท่าไร'],['Can I have the bill, please?','ขอบิลด้วย'],['I\'d like to pay, please.','ขอจ่ายเงินหน่อย']];
-const BYE=[
- ['That was delicious! Thank you.','อร่อยมาก ขอบคุณ','You\'re welcome!','ด้วยความยินดี!','No, thank you.','ไม่เป็นไร ขอบคุณ (ใช้ปฏิเสธ)','Yes, please.','เอาสิ ขอบคุณ'],
- ['See you tomorrow!','เจอกันพรุ่งนี้!','See you! Have a nice day.','เจอกัน ขอให้เป็นวันที่ดี','I saw you yesterday.','ฉันเห็นคุณเมื่อวาน','Nice to meet you.','ยินดีที่ได้รู้จัก'],
- ['I really liked the food!','ฉันชอบอาหารมาก!','I\'m glad you liked it!','ดีใจที่คุณชอบ!','I\'m sorry to hear that.','เสียใจที่ได้ยินแบบนั้น','I don\'t like you.','ฉันไม่ชอบคุณ'],
- ['Keep the change!','ไม่ต้องทอน!','Thank you so much!','ขอบคุณมาก!','Yes, I changed it.','ใช่ ฉันเปลี่ยนแล้ว','No, it\'s closed.','ไม่ มันปิดแล้ว']];
-const ORDER=[['I\'d like ',', please.','ขอ'],['Can I have ',', please?','ขอ'],['Could I get ',', please?','ขอ'],['I\'ll have ',', please.','เอา']];
+// Each line: customer | Thai | right reply | Thai | wrong | Thai | wrong | Thai. Easy lines first: later ones unlock day by day.
+const rows=t=>t.trim().split('\n').map(l=>l.trim().split('|'));
+const HELLO=rows(`
+Good morning!|สวัสดีตอนเช้า!|Good morning! Welcome!|สวัสดีตอนเช้า ยินดีต้อนรับ!|Good night. Goodbye!|ราตรีสวัสดิ์ ลาก่อน!|Good job!|ทำได้ดีมาก!
+Hi! How are you today?|สวัสดี วันนี้สบายดีไหม|I'm fine, thanks. And you?|สบายดี ขอบคุณ แล้วคุณล่ะ|It's on Monday.|วันจันทร์|I'm a cook.|ฉันเป็นคนทำอาหาร
+Excuse me. Are you open?|ขอโทษนะ ร้านเปิดไหม|Yes, we are. Come in!|เปิดอยู่ เชิญเข้ามาเลย!|Yes, I do.|ใช่ (ใช้ตอบคำถาม Do you…?)|No, thank you.|ไม่เป็นไร ขอบคุณ
+Hello! Is this seat free?|สวัสดี ที่นั่งนี้ว่างไหม|Yes. Please sit down.|ว่าง เชิญนั่งเลย|Yes, it's forty baht.|ใช่ ราคา 40 บาท|Yes, I am hungry.|ใช่ ฉันหิว
+Hello! Do you speak English?|สวัสดี คุณพูดภาษาอังกฤษไหม|Yes, I do. A little.|พูดได้ นิดหน่อย|Yes, I am.|ใช่ (ใช้ตอบคำถาม Are you…?)|Yes, it is.|ใช่ (ใช้ตอบคำถาม Is it…?)
+Hi! It's very hot today.|สวัสดี วันนี้ร้อนมาก|Yes, it is. Come and sit down.|ใช่ ร้อนจริง มานั่งก่อน|Yes, it's snowing.|ใช่ หิมะกำลังตก|Yes, you can.|ใช่ คุณทำได้
+Hello! Nice to meet you.|สวัสดี ยินดีที่ได้รู้จัก|Nice to meet you, too!|ยินดีที่ได้รู้จักเช่นกัน!|See you later!|ไว้เจอกันใหม่!|Nice try!|พยายามได้ดี!
+Good afternoon!|สวัสดีตอนบ่าย!|Good afternoon! Come in.|สวัสดีตอนบ่าย เข้ามาเลย|Good luck!|ขอให้โชคดี!|It's in the morning.|ตอนเช้า
+Hi! What's your name?|สวัสดี คุณชื่ออะไร|My name is Noi.|ฉันชื่อน้อย|It's a new game.|มันคือเกมใหม่|I'm twelve.|ฉันอายุสิบสอง
+Hello! Can I sit here?|สวัสดี นั่งตรงนี้ได้ไหม|Of course. Go ahead.|ได้สิ เชิญเลย|Yes, I can sit.|ใช่ ฉันนั่งได้|No, it isn't.|ไม่ใช่ (ใช้ตอบคำถาม Is it…?)
+Hi! Is there a table for two?|สวัสดี มีโต๊ะสำหรับสองคนไหม|Yes, there is. This way, please.|มี เชิญทางนี้|Yes, they are.|ใช่ (ใช้ตอบคำถาม Are they…?)|It's two o'clock.|บ่ายสองโมง
+Wow, it smells good here!|ว้าว ที่นี่หอมจัง!|Thank you! Are you hungry?|ขอบคุณ หิวไหม|Sorry, I can't hear you.|ขอโทษ ฉันไม่ได้ยิน|It's next to the bank.|อยู่ข้างธนาคาร
+Hello! Do you have a menu?|สวัสดี มีเมนูไหม|Yes. Here it is.|มี นี่เลย|Yes, I did.|ใช่ (ใช้ตอบคำถาม Did you…?)|No, I'm not.|ไม่ (ใช้ตอบคำถาม Are you…?)
+Hi! Are you busy today?|สวัสดี วันนี้ยุ่งไหม|Not very. Come in!|ไม่ค่อยยุ่ง เข้ามาเลย!|Yes, I have a bus.|ใช่ ฉันมีรถบัส|It's tomorrow.|พรุ่งนี้
+Hi! It's my first time here.|สวัสดี ฉันมาที่นี่ครั้งแรก|Welcome! I'll help you.|ยินดีต้อนรับ เดี๋ยวช่วยแนะนำ|Welcome back!|ยินดีต้อนรับกลับมา!|It's the last bus.|มันคือรถบัสเที่ยวสุดท้าย
+Hello! How is business?|สวัสดี ขายดีไหม|It's going well, thanks.|ขายดี ขอบคุณ|It's a bicycle.|มันคือจักรยาน|I go by bus.|ฉันไปโดยรถบัส
+Hi again! Do you remember me?|สวัสดีอีกครั้ง จำฉันได้ไหม|Of course! Welcome back.|จำได้สิ ยินดีต้อนรับกลับมา|Yes, I'm a member.|ใช่ ฉันเป็นสมาชิก|Nice to meet you.|ยินดีที่ได้รู้จัก (ใช้ตอนเจอครั้งแรก)
+Sorry, am I too late?|ขอโทษ ฉันมาช้าไปไหม|Not at all. We're still open.|ไม่เลย ร้านยังเปิดอยู่|Yes, it's too hot.|ใช่ มันร้อนเกินไป|I'm never late.|ฉันไม่เคยมาสาย
+Hi! What's good here?|สวัสดี ที่นี่มีอะไรอร่อย|Everyone loves the noodles.|ทุกคนชอบก๋วยเตี๋ยว|I'm good, thanks.|ฉันสบายดี ขอบคุณ|It's good for you.|มันดีต่อสุขภาพคุณ
+Hello! I've heard a lot about this place.|สวัสดี ฉันได้ยินเรื่องร้านนี้มาเยอะเลย|Really? I hope you like it!|จริงเหรอ หวังว่าคุณจะชอบนะ!|Sorry, I can't hear you.|ขอโทษ ฉันไม่ได้ยิน|It's far away.|มันอยู่ไกลมาก
+`);
+const EXTRA=rows(`
+Could I have a glass, please?|ขอแก้วหน่อยได้ไหม|Sure. Here you are.|ได้เลย นี่แก้ว|Sure. Where are you?|ได้ คุณอยู่ที่ไหน|No, I'm not thirsty.|ไม่ ฉันไม่หิวน้ำ
+Where is the toilet?|ห้องน้ำอยู่ที่ไหน|It's behind the shop.|อยู่หลังร้าน|It's at five o'clock.|ตอนห้าโมง|It's fifty baht.|ราคา 50 บาท
+What time do you close?|ร้านปิดกี่โมง|At nine o'clock.|ตอนสามทุ่ม|On the table.|บนโต๊ะ|For two people.|สำหรับสองคน
+Can I have a spoon, please?|ขอช้อนหน่อยได้ไหม|Yes. Here's a spoon.|ได้ นี่ช้อน|Yes. Here's a fork.|ได้ นี่ส้อม|Yes. See you soon.|ได้ แล้วเจอกันเร็วๆ นี้
+Not too spicy, please.|ขอไม่เผ็ดมากนะ|OK. I'll make it mild.|ได้ จะทำรสอ่อนๆ ให้|OK. Extra spicy!|ได้ เผ็ดพิเศษเลย!|OK. It's too late.|ได้ มันสายเกินไป
+How long will it take?|ใช้เวลานานแค่ไหน|About five minutes.|ประมาณห้านาที|About five metres.|ประมาณห้าเมตร|Every morning.|ทุกเช้า
+Can I take this home?|เอากลับบ้านได้ไหม|Of course. I'll get you a box.|ได้แน่นอน เดี๋ยวหยิบกล่องให้|Of course. I'm at home.|แน่นอน ฉันอยู่บ้าน|Yes, you are.|ใช่ (ใช้ตอบคำถาม Am I…?)
+Is this table clean?|โต๊ะนี้สะอาดไหม|Yes. I've just cleaned it.|สะอาด เพิ่งเช็ดเลย|Yes, they are.|ใช่ (ใช้ตอบคำถาม Are they…?)|No, I don't.|ไม่ (ใช้ตอบคำถาม Do you…?)
+Can I pay by card?|จ่ายด้วยบัตรได้ไหม|Sorry, cash only.|ขอโทษ รับแค่เงินสด|Sorry, no cats.|ขอโทษ ห้ามแมวเข้า|Happy birthday!|สุขสันต์วันเกิด!
+I'm in a hurry.|ฉันรีบอยู่|OK. I'll be quick.|ได้ จะรีบทำให้|OK. Take your time.|ได้ ตามสบาย ไม่ต้องรีบ|OK. I'm hungry, too.|ได้ ฉันก็หิวเหมือนกัน
+Do you have Wi-Fi?|มีไวไฟไหม|Yes. The password is on the wall.|มี รหัสอยู่บนผนัง|Yes. The food is on the table.|มี อาหารอยู่บนโต๊ะ|No, it's Friday.|ไม่ วันนี้วันศุกร์
+Can I eat outside?|นั่งกินข้างนอกได้ไหม|Sure. There's a table by the tree.|ได้ มีโต๊ะอยู่ข้างต้นไม้|Sure. There's a fly in the soup.|ได้ มีแมลงวันในซุป|No, I ate it.|ไม่ ฉันกินไปแล้ว
+Oh no, I dropped my fork!|แย่แล้ว ฉันทำส้อมตก!|No problem. I'll get you a new one.|ไม่เป็นไร เดี๋ยวหยิบอันใหม่ให้|No problem. It's four o'clock.|ไม่เป็นไร สี่โมงแล้ว|Well done!|เก่งมาก!
+I'm allergic to nuts.|ฉันแพ้ถั่ว|Don't worry. There are no nuts in it.|ไม่ต้องห่วง ไม่มีถั่วในนี้|Great! I'll add more nuts.|เยี่ยม จะใส่ถั่วเพิ่ม|Me too. I love nuts.|เหมือนกัน ฉันชอบถั่วมาก
+May I take a photo of the food?|ขอถ่ายรูปอาหารได้ไหม|Sure, go ahead.|ได้ เชิญเลย|Sure, take a seat.|ได้ เชิญนั่ง|No, it's a phone.|ไม่ มันคือโทรศัพท์
+Could you help me with the menu?|ช่วยดูเมนูให้หน่อยได้ไหม|Of course. What would you like to know?|ได้สิ อยากรู้อะไร|Yes, you could.|ใช่ คุณทำได้|No, I'm full.|ไม่ ฉันอิ่มแล้ว
+Who taught you to cook?|ใครสอนคุณทำอาหาร|My grandmother did.|คุณยายสอน|In the kitchen.|ในครัว|Every Sunday.|ทุกวันอาทิตย์
+How often do you change the menu?|เปลี่ยนเมนูบ่อยแค่ไหน|Once a month.|เดือนละครั้ง|For a month.|เป็นเวลาหนึ่งเดือน|A month ago.|หนึ่งเดือนที่แล้ว
+What do you do on your day off?|วันหยุดคุณทำอะไร|I usually visit my family.|ปกติไปเยี่ยมครอบครัว|I turned it off.|ฉันปิดมันแล้ว|It's on Sunday.|วันอาทิตย์
+Would you mind opening the window?|ช่วยเปิดหน้าต่างหน่อยได้ไหม|Not at all. I'll open it now.|ได้เลย เดี๋ยวเปิดให้|Yes, it's a window.|ใช่ มันคือหน้าต่าง|I opened it last year.|ฉันเปิดมันเมื่อปีที่แล้ว
+`);
+const BYE=rows(`
+That was delicious! Thank you.|อร่อยมาก ขอบคุณ|You're welcome!|ด้วยความยินดี!|No, thank you.|ไม่เป็นไร ขอบคุณ (ใช้ปฏิเสธ)|Yes, please.|เอาสิ ขอบคุณ
+See you tomorrow!|เจอกันพรุ่งนี้!|See you! Have a nice day.|เจอกัน ขอให้เป็นวันที่ดี|I saw you yesterday.|ฉันเห็นคุณเมื่อวาน|Nice to meet you.|ยินดีที่ได้รู้จัก
+I really liked the food!|ฉันชอบอาหารมาก!|I'm glad you liked it!|ดีใจที่คุณชอบ!|I'm sorry to hear that.|เสียใจที่ได้ยินแบบนั้น|I don't like you.|ฉันไม่ชอบคุณ
+Keep the change!|ไม่ต้องทอน!|Thank you so much!|ขอบคุณมาก!|Yes, I changed it.|ใช่ ฉันเปลี่ยนแล้ว|No, it's closed.|ไม่ มันปิดแล้ว
+Goodbye! Have a good day.|ลาก่อน ขอให้เป็นวันที่ดี|You too! Bye.|เช่นกัน บ๊ายบาย|Good morning!|สวัสดีตอนเช้า!|It was a bad day.|มันเป็นวันที่แย่
+I'm so full!|อิ่มมากเลย!|Great! I'm glad you enjoyed it.|ดีเลย ดีใจที่คุณชอบ|Are you still hungry?|คุณยังหิวอยู่ไหม|The bus is full, too.|รถบัสก็เต็มเหมือนกัน
+Take care!|ดูแลตัวเองนะ!|Thanks. You too!|ขอบคุณ เช่นกันนะ!|I'll take two.|ฉันเอาสองอัน|Be careful! It's hot.|ระวัง มันร้อน!
+Have a nice weekend!|สุขสันต์วันหยุดสุดสัปดาห์!|Thanks. The same to you!|ขอบคุณ คุณก็เช่นกัน!|I feel very weak.|ฉันรู้สึกอ่อนแรงมาก|It was last weekend.|มันคือสุดสัปดาห์ที่แล้ว
+Can I come again tomorrow?|พรุ่งนี้มาอีกได้ไหม|Of course. We open at eight.|ได้สิ ร้านเปิดแปดโมง|Of course. I came yesterday.|ได้สิ ฉันมาเมื่อวาน|No, it was Monday.|ไม่ วันนั้นวันจันทร์
+That was the best lunch ever!|มื้อเที่ยงที่ดีที่สุดเลย!|Wow, thank you!|ว้าว ขอบคุณ!|What a pity!|น่าเสียดายจัง!|Lunch is at noon.|มื้อเที่ยงตอนเที่ยงวัน
+I'll tell my friends about this place.|ฉันจะบอกเพื่อนๆ เรื่องร้านนี้|That's very kind of you!|คุณใจดีจัง!|I don't know your friends.|ฉันไม่รู้จักเพื่อนคุณ|Tell me a story.|เล่านิทานให้ฟังหน่อย
+It was a little too salty.|มันเค็มไปนิดนะ|I'm sorry. I'll use less salt next time.|ขอโทษนะ คราวหน้าจะใส่เกลือน้อยลง|Thank you! I'll add more salt.|ขอบคุณ จะใส่เกลือเพิ่ม|You're welcome!|ด้วยความยินดี!
+I think I left my bag here.|ฉันน่าจะลืมกระเป๋าไว้ที่นี่|Is this it? I kept it for you.|ใบนี้ใช่ไหม ฉันเก็บไว้ให้|Turn left at the bank.|เลี้ยวซ้ายที่ธนาคาร|I left at six.|ฉันออกไปตอนหกโมง
+Could you give me the recipe?|ขอสูตรอาหารได้ไหม|Sorry, it's a secret!|ขอโทษนะ เป็นความลับ!|Yes. Here's your receipt.|ได้ นี่ใบเสร็จ|I gave it a name.|ฉันตั้งชื่อให้มันแล้ว
+Thanks for being so kind.|ขอบคุณที่ใจดีมาก|It was my pleasure.|ด้วยความยินดี|What kind is it?|มันเป็นแบบไหน|There are two kinds.|มีสองแบบ
+I can't wait to come back!|อดใจรอกลับมาอีกไม่ไหวแล้ว!|I can't wait to see you again!|ฉันก็อยากเจอคุณอีกเร็วๆ!|Please wait here.|กรุณารอตรงนี้|Go straight back.|เดินตรงกลับไป
+`);
+const PAY=rows(`
+How much is it?|ราคาเท่าไร
+Can I have the bill, please?|ขอบิลด้วย
+I'd like to pay, please.|ขอจ่ายเงินหน่อย
+How much do I owe you?|ฉันต้องจ่ายคุณเท่าไร
+What does it come to?|รวมแล้วเท่าไร
+`);
+const ORDER=[["I'd like ",', please.','ขอ'],['Can I have ',', please?','ขอ'],["I'll have ",', please.','เอา'],['Could I get ',', please?','ขอ'],['Could I have ',', please?','ขอ'],["I'd love ",', please.','อยากได้'],['Let me have ',', please.','ขอ']];
 const NUM=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
-const word=n=>n<20?NUM[n]:TENS[Math.floor(n/10)]+(n%10?'-'+NUM[n%10]:'');
+const word=n=>n>99?NUM[Math.floor(n/100)]+' hundred'+(n%100?' and '+word(n%100):''):n<20?NUM[n]:TENS[Math.floor(n/10)]+(n%10?'-'+NUM[n%10]:'');
 const phrase=(k,n)=>FOOD[k].many?n===1?FOOD[k].one:NUM[n]+' '+FOOD[k].many:'some '+k;
 const thPhrase=(k,n)=>FOOD[k].th+(FOOD[k].many?' '+n:'');
 const list=(a,and)=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+and+a.at(-1);
 const food=k=>'<svg viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+FOOD[k].d+'</svg>';
+// ---- shop decorations, bought with the day's money. The first of each row is free. ----
+const pic=d=>'<svg viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const pot=(c,o)=>`<path d="M16 40h32l-4 18q-1 4-5 4H25q-4 0-5-4z" fill="${c}" stroke="${o}" stroke-width="2.5"/>`;
+const DECO=[
+ {id:'left',th:'ซ้ายเคาน์เตอร์',items:[['none','nothing','ไม่วางอะไร',0],
+  ['flowers','a pot of flowers','กระถางดอกไม้',150,pic('<path d="M32 42V22M32 38Q20 34 17 24M32 38q12-4 15-14" fill="none" stroke="#5a9f5f" stroke-width="3.5"/>'+[[32,15,'#ff9fb0'],[15,21,'#ffd65c'],[49,21,'#c9a4e6']].map(([x,y,c])=>`<g fill="${c}">${[0,1,2,3,4].map(i=>`<circle cx="${x+6*Math.sin(i*1.257)}" cy="${y-6*Math.cos(i*1.257)}" r="5"/>`).join('')}</g><circle cx="${x}" cy="${y}" r="4" fill="#fff6cf"/>`).join('')+pot('#ffb59a','#e07a5c')+face(32,50,.85))],
+  ['cactus','a little cactus','กระบองเพชรจิ๋ว',250,pic('<path d="M20 42V22a12 12 0 0 1 24 0v20zM20 34h-4q-6 0-6-6v-4M44 32h4q6 0 6-6v-5" fill="#a9e29b" stroke="#5a9f5f" stroke-width="3"/><circle cx="32" cy="8" r="5" fill="#ff9fb0"/>'+face(32,27,.9)+pot('#8cc8ee','#5a9fcc'))],
+  ['luckycat','a lucky cat','แมวกวัก',500,pic('<path d="M14 60c-3-14 2-24 18-24s21 10 18 24z" fill="#fff" stroke="#dcc3bd" stroke-width="2.5"/><path d="M50 40V18" stroke="#dcc3bd" stroke-width="12"/><path d="M50 40V18" stroke="#fff" stroke-width="8"/><path d="M13 22L14 5l11 7h12l11-7 1 17c0 11-7 17-18 17s-18-6-18-17z" fill="#fff" stroke="#dcc3bd" stroke-width="2.5"/><path d="M22 41h20" stroke="#e2555f" stroke-width="5"/><circle cx="32" cy="48" r="7" fill="#ffd65c" stroke="#e0ae38" stroke-width="2.5"/>'+face(31,23,1))]]},
+ {id:'right',th:'ขวาเคาน์เตอร์',items:[['none','nothing','ไม่วางอะไร',0],
+  ['teapot','a teapot','กาน้ำชา',200,pic('<path d="M46 32q14-4 12 8t-14 10" fill="none" stroke="#5a9fcc" stroke-width="5"/><path d="M14 36L4 26" stroke="#5a9fcc" stroke-width="9"/><path d="M14 36L5 27" stroke="#a9daf5" stroke-width="5"/><path d="M10 42c0-12 9-19 21-19s20 7 20 19-7 18-20 18-21-6-21-18z" fill="#a9daf5" stroke="#5a9fcc" stroke-width="2.5"/><path d="M20 25q11 5 22 0" fill="none" stroke="#5a9fcc" stroke-width="3"/><circle cx="31" cy="18" r="4.5" fill="#ff9fb0"/>'+face(31,42,1.15))],
+  ['radio','an old radio','วิทยุเก่า',350,pic('<path d="M44 22L56 5" stroke="#8f6244" stroke-width="3"/><rect x="5" y="20" width="54" height="38" rx="12" fill="#ffc98f" stroke="#c98a4e" stroke-width="2.5"/><circle cx="22" cy="40" r="12" fill="#fff4e0" stroke="#c98a4e" stroke-width="2.5"/>'+face(22,39,.8)+'<rect x="39" y="28" width="14" height="8" rx="4" fill="#fff4e0"/><circle cx="42" cy="46" r="4" fill="#e2555f"/><circle cx="52" cy="46" r="4" fill="#7fc79a"/>')],
+  ['lamp','a mushroom lamp','โคมไฟเห็ด',600,pic('<path d="M25 34h14l4 26H21z" fill="#fff6cf" stroke="#e0c98a" stroke-width="2.5"/><path d="M4 34C4 14 18 5 32 5s28 9 28 29c0 7-56 7-56 0z" fill="#ff9c9c" stroke="#dd6a72" stroke-width="2.5"/><g fill="#fff6cf"><circle cx="21" cy="19" r="5"/><circle cx="41" cy="15" r="4"/><circle cx="48" cy="28" r="4"/><circle cx="31" cy="29" r="3.5"/></g>'+face(32,48,.7))]]},
+ {id:'plate',th:'จาน',items:[['none','a white plate','จานสีขาว',0],['mint','a mint plate','จานสีมิ้นต์',150],['dots','a polka-dot plate','จานลายจุด',300],['gold','a golden plate','จานขอบทอง',700]]},
+ {id:'cloth',th:'ผ้าคลุมโต๊ะ',items:[['none','a wooden counter','เคาน์เตอร์ไม้',0],['stripe','a striped cloth','ผ้าลายทาง',200],['check','a checked cloth','ผ้าลายตาราง',300],['spots','a spotted cloth','ผ้าลายจุด',400]]},
+ {id:'awning',th:'กันสาด',items:[['none','a red awning','กันสาดสีแดง',0],['pink','a pink awning','กันสาดสีชมพู',300],['blue','a blue awning','กันสาดสีฟ้า',300],['green','a green awning','กันสาดสีเขียว',300]]},
+ {id:'sky',th:'ท้องฟ้า',items:[['none','a blue sky','ฟ้าใส',0],['pink','a pink sky','ฟ้าสีชมพู',400],['sunset','a sunset','พระอาทิตย์ตก',600],['night','a starry night','คืนดาวเต็มฟ้า',900]]}];
+let own,deco;
+try{own=new Set(JSON.parse(store.get('own'))||[])}catch{own=new Set()}
+try{deco=JSON.parse(store.get('deco'))||{}}catch{deco={}}
+const wearing=slot=>deco[slot]||'none',has=(slot,id)=>id==='none'||own.has(slot+'.'+id);
+function dress(){
+  for(const d of DECO){
+    const id=S.screen==='shop'&&S.slot===d.id?S.pick:wearing(d.id),i=d.items.find(x=>x[0]===id)||d.items[0];
+    $('app').dataset[d.id]=i[0];
+    if(d.id==='left'||d.id==='right'){const e=$('d'+d.id);if(e.dataset.k!==i[0]){e.innerHTML=i[4]||'';e.dataset.k=i[0]}}
+  }
+}
+function shop(P){
+  const d=DECO.find(x=>x.id===S.slot),it=d.items.find(x=>x[0]===S.pick),[id,en,th,cost]=it,on=wearing(d.id)===id;
+  $('line').textContent=has(d.id,id)?on?'I love it!':'Let\'s use '+(id==='none'?en:'it')+'!':"I'd like "+en+', please.';$('thai').textContent=th;
+  const T=el('div');T.id='tabs';DECO.forEach(x=>{const b=el('button','',x.th,()=>{S.slot=x.id;S.pick=wearing(x.id);render()});b.setAttribute('aria-pressed',x===d);T.append(b)});
+  const G=el('div');G.id='wares';d.items.forEach(x=>{const b=el('button','',null,()=>{S.pick=x[0];say(x[1],1,true);render()});const v=el('i',x[4]?'':'sw '+d.id+'-'+x[0]);if(x[4])v.innerHTML=x[4];b.append(v,el('span','',x[1]),el('small','',wearing(d.id)===x[0]?'ใช้อยู่':has(d.id,x[0])?'มีแล้ว':x[3]+' บาท'));b.setAttribute('aria-pressed',x[0]===id);G.append(b)});
+  const go=el('button','go',on?'ใช้อยู่แล้ว':has(d.id,id)?'Use it':coins>=cost?'Buy it · '+cost:'ขาดอีก '+(cost-coins)+' บาท',()=>{
+    if(!has(d.id,id)){if(coins<cost)return;coins-=cost;own.add(d.id+'.'+id);store.set('own',JSON.stringify([...own]));say("I'd like "+en+', please.',1,true)}
+    deco[d.id]=id;store.set('deco',JSON.stringify(deco));save();chime();render()});
+  go.id='buy';go.disabled=on||!has(d.id,id)&&coins<cost;
+  P.append(T,G,pair('two main',go,el('button','say','กลับ',()=>{S=S.back;render()})));const t=T.querySelector('[aria-pressed=true]');T.scrollLeft=t.offsetLeft-T.offsetLeft-60;
+}
+function openShop(){wake();S={screen:'shop',slot:'left',pick:wearing('left'),back:S};render()}
 // ---- customers: cat, elephant, frog, rabbit, bear, chick ----
 const tube=(d,c,o,w)=>`<path d="${d}" fill="none" stroke="${o}" stroke-width="${w+5}"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
 const ANIMALS=[
@@ -175,7 +294,11 @@ const ANIMALS=[
  {c:'#c08f6c',o:'#8f6244',l:'#f6dfc0',s:'#8fd0a4',pitch:.75,
   ear:'<circle cx="46" cy="46" r="22" fill="C" stroke="O" stroke-width="3.5"/><circle cx="48" cy="48" r="11" fill="#f6dfc0"/>',top:'',nose:'#5b3a30'},
  {c:'#ffe27a',o:'#e0ae38',l:'#fff0b0',s:'#f79ac0',pitch:1.5,
-  ear:'',top:'<path d="M100 34C88 22 84 8 92 6s9 8 9 14c1-9 8-18 14-14s-3 20-15 28z" fill="C" stroke="O" stroke-width="3.5"/>',beak:1}];
+  ear:'',top:'<path d="M100 34C88 22 84 8 92 6s9 8 9 14c1-9 8-18 14-14s-3 20-15 28z" fill="C" stroke="O" stroke-width="3.5"/>',beak:1},
+ {c:'#ffc3cf',o:'#e08fa2',l:'#ffd9e0',s:'#8cc8ee',pitch:1.1,my:125,
+  ear:'<path d="M34 66C24 40 28 22 40 22s26 12 34 24z" fill="C" stroke="O" stroke-width="3.5"/><path d="M42 52c-5-12-4-20 0-20s11 6 15 12z" fill="#ff9fb0"/>',top:'<ellipse cx="100" cy="108" rx="19" ry="13" fill="#ff9fb0" stroke="O" stroke-width="3"/><ellipse cx="93" cy="108" rx="3.2" ry="5" fill="#b5596c"/><ellipse cx="107" cy="108" rx="3.2" ry="5" fill="#b5596c"/>'},
+ {c:'#fffdfa',o:'#c4bbc0',l:'#fff',s:'#ffb38a',pitch:.85,
+  ear:'<circle cx="46" cy="44" r="21" fill="#6a5c68" stroke="#4b3f4a" stroke-width="3.5"/>',top:'<ellipse cx="64" cy="94" rx="19" ry="23" fill="#a394a0" transform="rotate(18 64 94)"/><ellipse cx="136" cy="94" rx="19" ry="23" fill="#a394a0" transform="rotate(-18 136 94)"/>',nose:'#5b4a52'}];
 function guest(i,mood){
   const a=ANIMALS[i],I='#4b3038',hp=mood==='happy',pz=mood==='puzzled',ey=a.ey??92,ex=a.ex??35,k=a.er??1,mx=a.mx??100,my=a.my??109;
   const tint=t=>t.replaceAll('"C"',`"${a.c}"`).replaceAll('"O"',`"${a.o}"`),ear=tint(a.ear);
@@ -201,6 +324,21 @@ function guest(i,mood){
 ${a.wide&&!hp?'<circle cx="60" cy="42" r="19" fill="#fff"/><circle cx="140" cy="42" r="19" fill="#fff"/>':''}<g class="ey">${eye(100-ex)}${eye(100+ex)}</g>
 <ellipse cx="48" cy="113" rx="12" ry="7.5" fill="#ff8f9c" opacity=".65"/><ellipse cx="152" cy="113" rx="12" ry="7.5" fill="#ff8f9c" opacity=".65"/>${mouth}${trunk}${nose}${extra}</g></svg>`;
 }
+// ---- what each day brings ----
+const NEW_FOOD={prawn:2,mushroom:2,cucumber:3,basil:3,'iced tea':4,water:4,mango:5,'ice cream':5,carrot:6,banana:6,coconut:7,milk:7};
+const NEW_GUEST=[1,3,2,2,1,1,4,5],GUEST_NAME=[['the cat','แมว'],['the elephant','ช้าง'],['the frog','กบ'],['the rabbit','กระต่าย'],['the bear','หมี'],['the chick','ลูกเจี๊ยบ'],['the pig','หมู'],['the panda','แพนด้า']];
+const menu=(d=day)=>Object.keys(FOOD).filter(k=>(NEW_FOOD[k]||1)<=d);
+const lines=(a,first=8)=>a.slice(0,first+3*(day-1));
+// n: food in the bowl, max: most of one thing, no: things not wanted, extra: questions, treat: drinks and desserts, big: prices over 100
+const rules=(d=day)=>{const L=LEVELS[level];return{n:Math.min(4,L.n+Math.floor((d-1)/3)),max:Math.min(5,L.max+Math.floor((d-1)/2)),no:L.no||d>=4,extra:level===0?+(d>=3):level===2&&d>=5?2:1,treat:d>=4,big:d>=6}};
+function news(){
+  const a=rules(),b=rules(day-1),t=[];
+  if(a.extra>b.extra)t.push('ลูกค้าเริ่มถามคำถามเพิ่ม');
+  if(a.no&&!b.no)t.push('ลูกค้าเริ่มบอกของที่ไม่เอา เช่น No fish!');
+  if(a.n>b.n)t.push('สั่งของเยอะขึ้น');else if(a.max>b.max)t.push('สั่งจำนวนมากขึ้น ถึง '+a.max+' ชิ้น');
+  if(a.big&&!b.big)t.push('ราคาเกินหนึ่งร้อยบาท');
+  return t;
+}
 // ---- state (plain JSON, so an update can put a running game back) ----
 let S={screen:'start'},day=+store.get('day')||1,coins=+store.get('coins')||0,level=Math.min(2,+store.get('level')||0),sound=store.get('sound')!=='0',missed,timer;
 try{missed=new Set(JSON.parse(store.get('missed'))||[])}catch{missed=new Set()}
@@ -208,29 +346,35 @@ const save=()=>{store.set('day',day);store.set('coins',coins);store.set('missed'
 // a missed phrase comes back about half the time until it is answered right
 const choose=(rows,used)=>{const fresh=rows.filter(r=>!used.includes(r[0])),pool=fresh.length?fresh:rows,m=pool.filter(r=>missed.has(r[0]));return m.length&&rnd(2)?pick(m):pick(pool)};
 function talk(row){const o=[[row[2],row[3],1],[row[4],row[5]],[row[6],row[7]]];return{kind:'talk',key:row[0],en:row[0],th:row[1],opts:shuffle(o).map(([en,th,ok])=>({en,th,ok:!!ok}))}}
-function order(L){
-  const keys=Object.keys(FOOD),base=pick(keys.filter(k=>FOOD[k].base)),side=shuffle(keys.filter(k=>!FOOD[k].base));
-  const due=side.filter(k=>missed.has(k)&&rnd(2)),rest=[...due,...side.filter(k=>!due.includes(k))];
-  const want={[base]:1};for(const k of shuffle(rest.slice(0,L.n-1)))want[k]=FOOD[k].many?1+rnd(L.max):1;
-  const items=Object.entries(want),f=pick(ORDER),no=L.no&&rnd(2)?rest[L.n-1]:null;
+function order(){
+  const R=rules(),keys=menu(),base=pick(keys.filter(k=>FOOD[k].base)),due=k=>missed.has(k)&&rnd(2);
+  const sort=a=>{a=shuffle(a);const d=a.filter(due);return[...d,...a.filter(k=>!d.includes(k))]};
+  const side=sort(keys.filter(k=>!FOOD[k].base&&!FOOD[k].treat)),treat=R.treat&&rnd(3)?sort(keys.filter(k=>FOOD[k].treat))[0]:null;
+  const want={[base]:1};for(const k of shuffle(side.slice(0,R.n-1)))want[k]=FOOD[k].many?1+rnd(R.max):1;
+  const items=Object.entries(want),f=pick(ORDER.slice(0,2+day)),no=R.no&&rnd(2)?side[R.n-1]:null;
   const [b,...o]=items.map(([k,n])=>phrase(k,n)),[tb,...to]=items.map(([k,n])=>thPhrase(k,n));
-  return{kind:'cook',en:f[0]+b+' with '+list(o,' and ')+f[1]+(no?' No '+(FOOD[no].many||no)+'!':''),th:f[2]+tb+' ใส่'+list(to,' และ')+(no?' ไม่ใส่'+FOOD[no].th:''),want,plate:{},hide:!!L.listen};
+  let en=f[0]+b+' with '+list(o,' and '),th=f[2]+tb+' ใส่'+list(to,' และ');
+  if(treat){want[treat]=FOOD[treat].many?1+rnd(2):1;en+=', and '+phrase(treat,want[treat]);th+=' แล้วก็'+thPhrase(treat,want[treat])}
+  const must=[...Object.keys(want),...(no?[no]:[])],grid=new Set([...must,...shuffle(keys.filter(k=>!must.includes(k)))].slice(0,12));
+  return{kind:'cook',en:en+f[1]+(no?' No '+(FOOD[no].many||no)+'!':''),th:th+(no?' ไม่ใส่'+FOOD[no].th:''),want,plate:{},grid:keys.filter(k=>grid.has(k)),hide:!!LEVELS[level].listen};
 }
 function pay(){
-  const p=rnd(3)?5*(6+rnd(13)):13+rnd(7),t=Math.floor(p/10),u=p%10;
+  const p=rules().big&&rnd(2)?100+5*(2+rnd(17)):rnd(3)?5*(6+rnd(13)):13+rnd(7),t=Math.floor(p/10),u=p%10;
   // easily confused numbers first: fifteen/fifty, 45/54
-  const c=[p<20?u*10:0,u>1?u*10+t:0,p+10,p>25?p-10:p+20,p-20].filter(x=>x>9&&x<100&&x!==p);
-  const o=[p,...[...new Set(c)].slice(0,2)],[en,th]=pick(PAY);
+  const c=p>99?shuffle([p+10,p-10,p-100+(p<200?200:0),p+5]).filter(x=>x!==p):[p<20?u*10:0,u>1?u*10+t:0,p+10,p>25?p-10:p+20,p-20].filter(x=>x>9&&x<100&&x!==p);
+  const o=[p,...[...new Set(c)].slice(0,2)],[en,th]=pick(PAY.slice(0,2+day));
   return{kind:'talk',key:'pay',price:p,en,th,opts:shuffle(o).map(n=>({en:"It's "+word(n)+' baht.',th:'ราคา '+n+' บาท',ok:n===p}))};
 }
 function newGuest(){
-  const L=LEVELS[level],h=choose(HELLO,S.used),b=choose(BYE,S.used),x=L.extra?choose(EXTRA,S.used):null;
-  S.used.push(h[0],b[0]);if(x)S.used.push(x[0]);
-  let a;do a=rnd(ANIMALS.length);while(a===S.animal);S.animal=a;
-  S.steps=[talk(h),order(L),...(x?[talk(x)]:[]),pay(),talk(b)];S.i=0;S.enter=true;ask();
+  const h=choose(lines(HELLO),S.used),b=choose(lines(BYE),S.used),xs=[];S.used.push(h[0],b[0]);
+  for(let i=rules().extra;i>0;i--){const x=choose(lines(EXTRA),S.used);S.used.push(x[0]);xs.push(talk(x))}
+  let a;do a=rnd(ANIMALS.length);while(a===S.animal||NEW_GUEST[a]>day);
+  if(S.served===0){const n=NEW_GUEST.indexOf(day);if(day>1&&n>=0)a=n}
+  S.animal=a;S.steps=[talk(h),order(),...xs,pay(),talk(b)];S.i=0;S.enter=true;ask();
 }
 const step=()=>S.steps[S.i];
 function ask(){S.mood='calm';S.tried=false;S.done=false;S.showTh=false;S.said=null;render();say(step().en)}
+function morning(){wake();clearTimeout(timer);S={screen:'new'};const any=menu().some(k=>(NEW_FOOD[k]||1)===day)||NEW_GUEST.includes(day)||news().length;any?render():startDay()}
 function startDay(){clearTimeout(timer);S={screen:'play',served:0,used:[],right:0,total:0,review:[],earned:0,animal:-1};newGuest()}
 function miss(en,th,key){S.tried=true;S.mood='puzzled';if(key)missed.add(key);if(!S.review.some(r=>r.en===en))S.review.push({en,th});save()}
 function good(wait){
@@ -276,36 +420,47 @@ function say(text,rate=1,me){
 }
 // ---- drawing ----
 const el=(tag,cls,text,fn)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(fn)e.onclick=fn;return e};
-const shake=()=>{const g=$('guest');g.classList.remove('no');void g.offsetWidth;g.classList.add('no')};
+const pair=(c,...b)=>{const e=el('div',c);e.append(...b);return e};
+const shake=()=>{const g=$('pal');g.classList.remove('no');void g.offsetWidth;g.classList.add('no')};
 const heard=()=>S.said||[step().en,step().th];
 function render(){
   const play=S.screen==='play',q=play?step():null,P=$('panel');
   $('day').textContent='วันที่ '+(S.screen==='end'?day-1:day);$('coins').textContent=coins.toLocaleString('en')+' บาท';
   $('dots').replaceChildren(...Array.from({length:GUESTS_PER_DAY},(_,i)=>el('i',i<(S.served||0)?'on':'')));$('dots').hidden=!play;
   $('on').style.display=sound?'':'none';$('off').style.display=sound?'none':'';$('snd').setAttribute('aria-pressed',sound);
-  const g=$('guest');who=[play?S.animal:S.screen==='end'?4:0,play?S.mood:'happy'];if(S.enter||g.dataset.k!==who+''){g.className=S.enter?'in':'';g.innerHTML=guest(...who);g.dataset.k=who}S.enter=false;
-  $('tools').hidden=!play;$('counter').hidden=S.screen==='end';$('tag').hidden=!q?.price;$('plate').hidden=!!q?.price;$('plate').replaceChildren();P.replaceChildren();$('thai').hidden=false;
+  dress();const g=$('pal'),who=[play?S.animal:S.screen==='end'?4:0,play?S.mood:'happy'];if(S.enter||g.dataset.k!==who+''){g.className=S.enter?'in':'';g.innerHTML=guest(...who);g.dataset.k=who}S.enter=false;
+  $('tools').hidden=!play;$('counter').hidden=S.screen==='end'||S.screen==='new';$('tag').hidden=!q?.price;$('plate').hidden=!!q?.price;$('plate').replaceChildren();P.replaceChildren();$('thai').hidden=false;
+  $('line').className='';$('plate').className=q?.plate&&Object.keys(q.plate).length>3?'many':'';
   if(S.screen==='start'){
     $('line').textContent="Hello! I'm hungry!";$('thai').textContent='สวัสดี ฉันหิวแล้ว!';
     ['rice','egg','basil'].forEach(k=>{const b=el('button');b.innerHTML=food(k);b.tabIndex=-1;b.setAttribute('aria-hidden',true);$('plate').append(b)});
     const lv=el('div');lv.id='levels';LEVELS.forEach((l,i)=>{const b=el('button','',l.name,()=>{level=i;store.set('level',i);render()});b.append(el('small','',l.note));b.setAttribute('aria-pressed',i===level);lv.append(b)});
-    P.append(el('h1','','ร้านตามสั่ง'),el('p','mid','คุยกับลูกค้าเป็นภาษาอังกฤษทุกขั้นตอน'),lv,el('button','go','เปิดร้าน',()=>{wake();startDay()}));return;
+    P.append(el('h1','','ร้านตามสั่ง'),el('p','mid','คุยกับลูกค้าเป็นภาษาอังกฤษทุกขั้นตอน'),lv,pair('two main',el('button','go','เปิดร้าน',morning),el('button','say','แต่งร้าน',openShop)));return;
   }
   if(S.screen==='end'){
     const all=S.right===S.total;
     $('line').textContent=all?'You are amazing!':'Great work today!';$('thai').textContent=all?'คุณสุดยอดมาก!':'วันนี้ทำได้ดีมาก!';
     P.append(el('h2','','ปิดร้านวันที่ '+(day-1)),el('p','mid','ถูกตั้งแต่ครั้งแรก '+S.right+'/'+S.total+' · ได้เงิน '+S.earned+' บาท'));
     if(S.review.length){const r=el('div');r.id='review';S.review.forEach(x=>{const b=el('button','',x.en,()=>say(x.en,.85,true));b.append(el('small','',x.th));r.append(b)});P.append(el('p','mid','แตะเพื่อฟังประโยคที่พลาด'),r)}
-    P.append(el('button','go','เปิดร้านวันที่ '+day,()=>{wake();startDay()}),el('button','say','เปลี่ยนระดับ',()=>{S={screen:'start'};render()}));return;
+    const two=pair('two',el('button','say','แต่งร้าน',openShop),el('button','say','เปลี่ยนระดับ',()=>{S={screen:'start'};render()}));P.append(el('button','go','เปิดร้านวันที่ '+day,morning),two);return;
+  }
+  if(S.screen==='shop')return shop(P);
+  if(S.screen==='new'){
+    const foods=menu().filter(k=>(NEW_FOOD[k]||1)===day),pals=day>1?NEW_GUEST.flatMap((d,i)=>d===day?[i]:[]):[],t=day>1?news():[];
+    $('line').textContent=day>1?"Let's learn something new!":"Let's open the shop!";$('thai').textContent=day>1?'มาเรียนรู้ของใหม่กัน!':'มาเปิดร้านกันเถอะ!';
+    P.append(el('h2','',day>1?'วันที่ '+day+' มีอะไรใหม่':'เมนูวันแรก'));
+    if(foods.length||pals.length){const G=el('div');G.id='learn';foods.forEach(k=>{const b=el('button','',null,()=>say(k,1,true));b.innerHTML=food(k);b.append(el('span','',k),el('small','',FOOD[k].th));G.append(b)});
+      pals.forEach(i=>{const [n,h]=GUEST_NAME[i],b=el('button','',null,()=>say(n,1,true));b.innerHTML=guest(i,'calm');b.append(el('span','',n),el('small','',h));G.append(b)});P.append(el('p','mid','แตะเพื่อฟังคำอ่าน'),G)}
+    t.forEach(x=>P.append(el('p','mid note',x)));P.append(el('button','go',day>1?'พร้อมแล้ว':'เปิดร้าน',()=>{wake();startDay()}));return;
   }
   const [en,th]=heard(),hidden=q.hide&&!S.said;
-  $('line').textContent=hidden?'ฟังแล้วหยิบให้ครบ':en;$('thai').textContent=S.showTh||S.done?th:'';$('thai').hidden=!$('thai').textContent;
+  $('line').textContent=hidden?'ฟังแล้วหยิบให้ครบ':en;$('line').className=!hidden&&en.length>70?'long':'';$('thai').textContent=S.showTh||S.done?th:'';$('thai').hidden=!$('thai').textContent;
   $('tr').textContent=hidden?'ดูข้อความ':'แปล';$('tr').hidden=S.showTh||S.done;
   if(q.price)$('tag').textContent=q.price+' บาท';
   if(q.kind==='cook'){
     const n=Object.keys(q.plate).length;
     for(const [k,c] of Object.entries(q.plate)){const b=el('button',k===fresh?'pop':'',null,()=>take(k));b.innerHTML=food(k);b.append(FOOD[k].many?c+' '+(c>1?FOOD[k].many:k):k);b.setAttribute('aria-label','เอา '+k+' ออก');$('plate').append(b)}
-    const G=el('div');G.id='grid';for(const k in FOOD){const b=el('button','',null,()=>add(k));b.innerHTML=food(k);b.setAttribute('aria-label',k);b.dataset.k=k;if(q.plate[k])b.append(el('b','',q.plate[k]));G.append(b)}
+    const G=el('div');G.id='grid';for(const k of q.grid||menu().slice(0,12)){const b=el('button','',null,()=>add(k));b.innerHTML=food(k);b.setAttribute('aria-label',k);b.dataset.k=k;if(q.plate[k])b.append(el('b','',q.plate[k]));G.append(b)}
     const go=el('button','go','Here you are!',serve);go.id='serve';go.disabled=!n||S.done;
     const h=el('p','',n?'แตะของในจานเพื่อเอาออก':'แตะวัตถุดิบตามที่ลูกค้าสั่ง');h.id='hint';P.append(h,G,go);
   }else{

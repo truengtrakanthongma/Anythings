@@ -88,4 +88,4 @@ npm run lint     # ตรวจสอบโค้ดด้วย oxlint
 ## เกมร้านตามสั่ง (Order, please!)
 
 เกมเปิดร้านอาหารบน iPhone ที่ใช้ภาษาอังกฤษทุกขั้นตอน อยู่ที่ [`public/order-please/`](public/order-please/) (ไฟล์เดียว ไม่ใช้ไลบรารี) เมื่อ deploy แล้วจะอยู่ที่ `/Anythings/order-please/`
-แก้หรือเพิ่มบทสนทนาและวัตถุดิบได้ที่ส่วน `content` ใน `index.html` (`HELLO`, `EXTRA`, `BYE`, `FOOD`)
+แก้หรือเพิ่มบทสนทนาและวัตถุดิบได้ที่ส่วน `content` ใน `index.html` (`HELLO`, `EXTRA`, `BYE`, `FOOD`) ของแต่งร้านที่ `DECO` และของที่ปลดล็อกแต่ละวันที่ `NEW_FOOD`, `NEW_GUEST`, `rules`
