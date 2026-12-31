@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>คำนวณหวย</title>
+<meta name="claude:search" content="A Thai government lottery calculator (สลากกินแบ่งรัฐบาล, ตรวจหวย). Type 6-digit ticket numbers to check them against a draw, keep a ledger of spending and winnings, work out the odds and expected loss, and see how often past numbers came up. It does not predict numbers. Pink ticket-paper look with four tabs, in Thai.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6b3c6">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--pink:light-dark(#f6b3c6,#5c1f3b);--bg:light-dark(#fff,#210c19);--ink:light-dark(#3a0f2b,#ffe9f0);--soft:light-dark(#76506a,#d0a5ba);--line:light-dark(#ead3dd,#4d2a3e);--paper:light-dark(#fff7d6,#3a1730);--hot:light-dark(#a3155b,#ff8fb8);--on:light-dark(#fff,#210c19);--sun:#ffdf3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,Thonburi,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,nav a,#num{font-family:Kanit,Thonburi,sans-serif;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,6vw,38px);font-weight:700}h2{font-size:clamp(24px,5vw,32px);font-weight:600}h3{font-size:19px;font-weight:600}
+p{margin:0;max-width:66ch}.soft{color:var(--soft);font-size:15px}
+.in{max-width:1080px;margin:auto;padding:0 16px}
+.band{background:var(--pink)}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:12px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-weight:500;padding:0 14px;min-height:44px;display:flex;align-items:center;border-radius:22px}
+nav a[aria-current]{background:var(--ink);color:var(--bg)}
+section{padding-bottom:56px}.pad{padding-top:28px}.grid{display:grid;gap:24px}
+@media(min-width:760px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.hero{padding-top:12px;padding-bottom:32px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;border-radius:22px;min-height:44px;padding:0 18px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+button.alt{background:none;box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}
+button.x{background:none;color:var(--soft);padding:0;width:44px;font-size:22px;flex:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input,select,textarea{width:100%;min-height:44px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);padding:6px 12px;font-size:16px;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.row>label{flex:1 1 130px}
+/* the ticket */
+.ticket{background:var(--paper);border-radius:6px;padding:16px 18px 18px;position:relative;box-shadow:0 10px 24px #3a0f2b2e;overflow:hidden;align-self:start}
+.ticket svg{position:absolute;inset:0;width:100%;height:100%;color:var(--hot);opacity:.2;pointer-events:none}
+.ticket>:not(svg){position:relative}
+.ticket label{font-size:16px}
+#num{border:0;background:none;padding:0;min-height:0;font-size:clamp(46px,13vw,76px);font-weight:700;letter-spacing:.09em;font-variant-numeric:tabular-nums}
+#num::placeholder{color:var(--ink);opacity:.22}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;align-content:start}
+.board>:first-child{grid-column:1/-1}.board b{display:block;font:600 24px/1.2 Kanit,sans-serif;font-variant-numeric:tabular-nums}
+.board>:first-child b{font-size:clamp(44px,11vw,64px);font-weight:700;letter-spacing:.05em}
+.key{background:var(--sun);color:#3a0f2b;padding:18px 20px;border-radius:6px}
+.key .big{font-size:clamp(34px,8vw,48px);font-weight:700;display:block}
+ul{list-style:none;margin:0;padding:0}.list>li{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.list .n{font:600 26px/1.2 Kanit,sans-serif;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.list .g{flex:1 1 190px}.list .m{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.win{background:var(--sun);color:#3a0f2b;border-radius:4px;padding:1px 7px;font-weight:600;display:inline-block;margin:2px 4px 2px 0}
+.qty{display:flex;align-items:center}.qty button{background:none;color:var(--ink);padding:0;width:44px;font-size:22px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px}
+.figs b{display:block;font:600 28px/1.2 Kanit,sans-serif;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-size:14px;color:var(--soft)}
+.bars li{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:6px 0}.bars i{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--hot);min-width:2px}.bars i.dim{background:var(--soft)}.bars b{text-align:right;font-variant-numeric:tabular-nums}
+.heat{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+.heat button{border-radius:3px;padding:0;min-height:44px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in oklab,var(--hot) var(--p),var(--bg));box-shadow:inset 0 0 0 1px var(--line)}
+.heat button.hi{color:var(--on)}.heat button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px;z-index:1}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tags li{border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details summary::before{content:'+';font-size:22px;width:1.1em}details[open] summary::before{content:'−'}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:24px;padding:4px 8px 4px 20px;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);min-height:48px;z-index:5}
+#toast button{background:none;color:inherit;text-decoration:underline;padding:0 12px}
+@media(max-width:560px){#led>li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px}#led .g{grid-column:1/3}#led .x{grid-area:1/3}#led .m{grid-column:2}#tix>li{display:grid;grid-template-columns:auto minmax(0,1fr) 44px}#tix .g{grid-area:2/1/auto/4}#tix .qty{justify-self:end}}
+@media(max-width:420px){nav a{padding:0 11px;font-size:15px}table{font-size:14px}.heat button{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in top"><h1>คำนวณหวย</h1>
+<nav aria-label="หมวด"><a href="#check">ตรวจหวย</a><a href="#ledger">สมุดบัญชี</a><a href="#odds">ความคุ้มค่า</a><a href="#stats">สถิติ</a></nav></div></header>
+<main>
+<section id="p-check">
+  <div class="band"><div class="in hero grid two">
+    <div class="ticket"><svg aria-hidden="true"><defs><pattern id="gu" width="48" height="24" patternUnits="userSpaceOnUse"><path d="M0 12Q12-6 24 12T48 12M0 12Q12 30 24 12T48 12M0 0Q12 18 24 0T48 0M0 24Q12 6 24 24T48 24" fill="none" stroke="currentColor"/></pattern></defs><rect width="100%" height="100%" fill="url(#gu)"/></svg>
+      <label for="num">พิมพ์เลขสลาก 6 หลัก</label>
+      <input id="num" inputmode="numeric" autocomplete="off" placeholder="000000">
+      <p class="soft">ครบ 6 หลักแล้วเพิ่มให้เอง วางหลายเลขพร้อมกันก็ได้</p>
+      <div class="row" style="margin-top:12px"><label for="draw">งวด<select id="draw"></select></label><label for="price">ราคาที่ซื้อ (บาท/ใบ)<input id="price" type="number" min="1" inputmode="decimal"></label></div>
+      <div id="dateBox" style="margin-top:12px"><label for="date">วันที่ออกรางวัล<input id="date" type="date"></label></div>
+    </div>
+    <div id="board" aria-live="polite"></div>
+  </div></div>
+  <div class="in pad grid">
+    <div id="sum" aria-live="polite"></div>
+    <ul id="tix" class="list"></ul>
+    <div class="row" id="acts"><button id="save">บันทึกลงสมุดบัญชี</button><button id="clear" class="alt">ล้างรายการ</button></div>
+    <details id="manual"><summary>ใส่ผลรางวัลเอง</summary>
+      <form id="mf" class="grid" style="gap:14px;padding-top:8px">
+        <p class="soft">ใส่เท่าที่มี เว้นวรรคระหว่างเลข ช่องที่เว้นว่างจะไม่ถูกนำมาตรวจ เลขข้างเคียงรางวัลที่ 1 คิดให้เอง</p>
+        <div class="row"><label for="m-date">วันที่ออกรางวัล<input id="m-date" type="date" required></label><label for="m-p1">รางวัลที่ 1<input id="m-p1" inputmode="numeric" autocomplete="off"></label></div>
+        <div class="row"><label for="m-f3">เลขหน้า 3 ตัว<input id="m-f3" autocomplete="off"></label><label for="m-b3">เลขท้าย 3 ตัว<input id="m-b3" autocomplete="off"></label><label for="m-b2">เลขท้าย 2 ตัว<input id="m-b2" autocomplete="off"></label></div>
+        <div class="grid two" style="gap:14px"><label for="m-p2">รางวัลที่ 2 (5 เลข)<textarea id="m-p2" rows="2"></textarea></label><label for="m-p3">รางวัลที่ 3 (10 เลข)<textarea id="m-p3" rows="2"></textarea></label><label for="m-p4">รางวัลที่ 4 (50 เลข)<textarea id="m-p4" rows="3"></textarea></label><label for="m-p5">รางวัลที่ 5 (100 เลข)<textarea id="m-p5" rows="3"></textarea></label></div>
+        <p id="m-err" role="alert" style="font-weight:600"></p><div><button>บันทึกผลรางวัลนี้</button></div>
+      </form></details>
+  </div>
+</section>
+<section id="p-ledger" hidden>
+  <div class="band"><div class="in hero grid"><h2>ซื้อไปเท่าไร ได้คืนเท่าไร</h2><div id="lsum"></div></div></div>
+  <div class="in pad grid">
+    <form id="lf" class="grid" style="gap:12px"><h3>เพิ่มรายการเอง</h3><div class="row"><label for="l-date">วันที่<input id="l-date" type="date" required></label><label for="l-cost">จ่ายไป (บาท)<input id="l-cost" type="number" min="0" step="any" inputmode="decimal" required></label><label for="l-win">ได้รับจริง (บาท)<input id="l-win" type="number" min="0" step="any" inputmode="decimal" value="0"></label><button>เพิ่ม</button></div></form>
+    <ul id="led" class="list"></ul>
+    <details><summary>สำรองข้อมูล</summary><p class="soft" id="where"></p><label for="bak" style="margin:10px 0">ข้อความสำรอง<textarea id="bak" rows="3" spellcheck="false"></textarea></label><div class="row"><button id="exp" class="alt">สร้างและคัดลอก</button><button id="imp" class="alt">นำเข้าจากข้อความนี้</button></div></details>
+  </div>
+</section>
+<section id="p-odds" hidden>
+  <div class="band"><div class="in hero grid two"><div class="grid" style="align-content:start"><h2>ซื้อแบบนี้ไปเรื่อย ๆ จะเป็นอย่างไร</h2>
+    <div class="row"><label for="o-n">ใบต่องวด<input id="o-n" type="number" min="1" max="1000" inputmode="numeric" value="2"></label><label for="o-p">ราคาต่อใบ (บาท)<input id="o-p" type="number" min="1" inputmode="decimal" value="80"></label><label for="o-y">กี่ปี<input id="o-y" type="number" min="1" max="60" inputmode="numeric" value="10"></label></div>
+    <p class="soft">คิดปีละ 24 งวด เลขไม่ซ้ำกันในงวดเดียว และหักอากรแสตมป์ 0.5% แล้ว</p></div><div class="key" id="okey" aria-live="polite"></div></div></div>
+  <div class="in pad grid" style="gap:36px">
+    <div class="figs" id="ofig"></div>
+    <div class="grid" style="gap:10px"><h3>จำลองคน 1,000 คนที่ซื้อแบบเดียวกัน</h3><p class="soft">ผลจากการสุ่มในแอป ไม่ใช่ข้อมูลคนจริง กดสุ่มใหม่แล้วตัวเลขจะขยับเล็กน้อย</p><ul class="bars" id="sim"></ul><p id="simt"></p><div><button id="again" class="alt">สุ่มใหม่</button></div></div>
+    <div><h3>โอกาสต่อสลาก 1 ใบ</h3><table><thead><tr><th>รางวัล</th><th>เงินรางวัล</th><th>โอกาส 1 ใน</th></tr></thead><tbody id="otab"></tbody></table></div>
+  </div>
+</section>
+<section id="p-stats" hidden>
+  <div class="band"><div class="in hero grid"><h2 id="sh">เลขท้าย 2 ตัวที่เคยออก</h2><p>ทุกงวดสุ่มใหม่หมด เลขที่ออกบ่อยหรือไม่เคยออก มีโอกาสในงวดหน้าเท่ากันทุกเลข คือ 1 ใน 100</p>
+  <div class="row" style="max-width:560px"><label for="s-r">ช่วงเวลา<select id="s-r"><option value="0">ทั้งหมดที่มี</option><option value="24">24 งวดล่าสุด</option><option value="120">120 งวดล่าสุด</option></select></label><label for="s-q">เลขนี้เคยออกไหม (2, 3 หรือ 6 หลัก)<input id="s-q" inputmode="numeric" maxlength="6" autocomplete="off"></label></div><div id="s-a" aria-live="polite"></div></div></div>
+  <div class="in pad grid" id="sbody" style="gap:32px"><div class="grid" style="gap:12px"><p id="pick" aria-live="polite" style="font-weight:600"></p><div class="heat" id="heat"></div><p class="soft">สีเข้มคือออกบ่อยกว่า แตะที่เลขเพื่อดูวันที่ออก</p></div>
+  <div class="grid two"><div><h3>ออกบ่อยที่สุด</h3><ul class="bars" id="most"></ul></div><div><h3>เทียบกับการสุ่ม</h3><p id="chi" style="margin-top:8px"></p></div></div></div>
+  <div class="in pad" id="snone"><h3>ยังไม่มีผลรางวัลย้อนหลัง</h3><p>เพิ่มได้ที่ “ใส่ผลรางวัลเอง” ในหน้าตรวจหวย</p></div>
+</section>
+</main>
+<div id="toast" role="status" hidden><span></span><button id="undo">เลิกทำ</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
+const baht=n=>Math.round(n).toLocaleString('en-US'),plus=n=>(n>0?'+':n<0?'−':'')+baht(Math.abs(n))
+const local=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')
+const thai=(s,m='long')=>{const[y,mo,d]=s.split('-').map(Number);return new Date(y,mo-1,d).toLocaleDateString('th-TH-u-ca-buddhist',{day:'numeric',month:m,year:'numeric'})}
+// กติกาสลาก 6 หลัก: เงินรางวัลต่อใบ และจำนวนเลขที่ถูกจาก 1,000,000 เลข
+const PRIZES=[
+ {k:'p1',name:'รางวัลที่ 1',pay:6000000,hits:1},{k:'near',name:'ข้างเคียงรางวัลที่ 1',pay:100000,hits:2},
+ {k:'p2',name:'รางวัลที่ 2',pay:200000,hits:5},{k:'p3',name:'รางวัลที่ 3',pay:80000,hits:10},
+ {k:'p4',name:'รางวัลที่ 4',pay:40000,hits:50},{k:'p5',name:'รางวัลที่ 5',pay:20000,hits:100},
+ {k:'f3',name:'เลขหน้า 3 ตัว',pay:4000,hits:2000},{k:'b3',name:'เลขท้าย 3 ตัว',pay:4000,hits:2000},{k:'b2',name:'เลขท้าย 2 ตัว',pay:2000,hits:10000}]
+const TAX=.005,M=1e6
+// ใบเดียวไม่ถูกอะไรเลย: รางวัล 6 หลัก × หน้า 3 × ท้าย 3 × ท้าย 2
+const ANY=1-(1-168/M)*(1-.002)*(1-.002)*(1-.01)
+const near=p=>[1,M-1].map(k=>String((+p+k)%M).padStart(6,'0'))
+function check(n,d){
+  return PRIZES.filter(({k})=>k==='near'?d.p1&&near(d.p1).includes(n):k==='p1'?d.p1===n:k==='f3'?d.f3?.includes(n.slice(0,3)):k==='b3'?d.b3?.includes(n.slice(3)):k==='b2'?d.b2===n.slice(4):d[k]?.includes(n))
+}
+const missing=d=>[['p1','รางวัลที่ 1',1],['p2','รางวัลที่ 2',5],['p3','รางวัลที่ 3',10],['p4','รางวัลที่ 4',50],['p5','รางวัลที่ 5',100],['f3','เลขหน้า 3 ตัว',d.d<'2015-09-01'?0:1],['b3','เลขท้าย 3 ตัว',1],['b2','เลขท้าย 2 ตัว',1]].filter(([k,,n])=>n&&(typeof d[k]==='string'?1:d[k]?.length||0)<n).map(x=>x[1])
+
+const KEY='huay-v1';let S={tix:[],price:80,draw:'',date:'',rec:{}}
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+let base=[],cloud=null
+const draws=()=>{const m=new Map(base.map(d=>[d.d,d]));for(const r of Object.values(S.rec))if(r.kind==='draw')m.set(r.date,r.draw);return[...m.values()].sort((a,b)=>a.d<b.d?1:-1)}
+const find=d=>draws().find(x=>x.d===d)
+function put(r){S.rec[r.id]={...r,synced:false};keep();push(r.id);render()}
+function drop(id){delete S.rec[id];keep();cloud?.doc(id).delete().catch(()=>{});render()}
+async function push(id){if(!cloud||!S.rec[id])return;const{synced,...r}=S.rec[id];try{await cloud.doc(id).set(r);if(S.rec[id])S.rec[id].synced=true;keep()}catch{}}
+let tt;function toast(msg,undo){$('toast').hidden=false;$('toast').firstChild.textContent=msg;$('undo').hidden=!undo;$('undo').onclick=()=>{undo();$('toast').hidden=true};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
+
+// งวดปกติคือวันที่ 1 และ 16 ยกเว้นที่เลื่อนประจำ: 1 ม.ค. → 2 ม.ค., 16 ม.ค. → 17 ม.ค., 1 พ.ค. → 2 พ.ค.
+const nextDraw=()=>{const t=new Date(),y=t.getFullYear(),m=t.getMonth(),last=draws()[0]?.d||'';const c=[0,1,2].flatMap(k=>[1,16].map(d=>{const x=new Date(y,m+k,d),a=x.getMonth()+1+'/'+d;return local(a==='1/1'?new Date(x.getFullYear(),0,2):a==='1/16'?new Date(x.getFullYear(),0,17):a==='5/1'?new Date(x.getFullYear(),4,2):x)}));return c.find(d=>d>=local(t)&&d>last)}
+const curDate=()=>S.draw||S.date
+function renderDraws(){
+  const all=draws();if(S.draw&&!all.some(d=>d.d===S.draw))S.draw='';if(!S.touched&&all[0])S.draw=all[0].d
+  $('draw').innerHTML=all.map(d=>`<option value="${esc(d.d)}">${thai(d.d)}</option>`).join('')+'<option value="">งวดอื่นหรือยังไม่ออก</option>'
+  $('draw').value=S.draw;if(!S.date||!S.dated&&S.date<local())S.date=nextDraw();$('date').value=S.date;$('dateBox').hidden=!!S.draw
+}
+const settle=(tix,d)=>{let gross=0;const rows=tix.map(t=>{const w=d?check(t.n,d):[];gross+=w.reduce((a,p)=>a+p.pay,0)*t.q;return{...t,w}});return{rows,gross,net:gross*(1-TAX)}}
+function renderCheck(){
+  const d=find(curDate()),c=a=>a?.length?a.map(esc).join(' '):'–',{rows,net}=settle(S.tix,d),q=S.tix.reduce((a,t)=>a+t.q,0),cost=q*S.price
+  $('board').innerHTML=d?`<div class="board"><div>รางวัลที่ 1 งวด ${thai(d.d)}<b>${esc(d.p1||'–')}</b></div><div>เลขหน้า 3 ตัว<b>${c(d.f3)}</b></div><div>เลขท้าย 3 ตัว<b>${c(d.b3)}</b></div><div>เลขท้าย 2 ตัว<b>${esc(d.b2||'–')}</b></div></div>${missing(d).length?`<p style="margin-top:14px;font-weight:600">งวดนี้ยังไม่มีผล ${missing(d).join(', ')} จึงยังตรวจส่วนนั้นไม่ได้</p>`:''}`
+    :`<h2>ยังไม่มีผลงวดนี้</h2><p style="margin-top:8px">เก็บเลขไว้ในสมุดบัญชีก่อนได้ เมื่อใส่ผลรางวัลแล้ว แอปจะคิดเงินให้เอง</p>`
+  $('sum').innerHTML=!q?'<h2>ใส่เลขสลากเพื่อเริ่มตรวจ</h2>':!d?`<h2>${q} ใบ จ่ายไป ${baht(cost)} บาท</h2>`:
+    `<div class="key"><span class="big">${net?`ได้รับ ${baht(net)} บาท`:missing(d).length?'ยังไม่พบว่าถูกรางวัล':'ไม่ถูกรางวัล'}</span>${q} ใบ จ่ายไป ${baht(cost)} บาท สุทธิ <b>${plus(net-cost)} บาท</b>${net?' หลังหักอากรแสตมป์ 0.5%':''}</div>`
+  $('tix').innerHTML=rows.map((t,i)=>`<li><span class="n">${t.n}</span><span class="g">${t.w.map(p=>`<span class="win">${p.name} ${baht(p.pay)}</span>`).join('')||(d?'<span class="soft">ไม่ถูก</span>':'<span class="soft">รอผล</span>')}</span><span class="qty"><button data-i="${i}" data-q="-1" aria-label="ลดจำนวน ${t.n}">−</button><span>${t.q} ใบ</span><button data-i="${i}" data-q="1" aria-label="เพิ่มจำนวน ${t.n}">+</button></span><button class="x" data-i="${i}" aria-label="ลบ ${t.n}">×</button></li>`).join('')
+  $('acts').hidden=!q
+}
+function renderLedger(){
+  let cost=0,got=0,wait=0
+  const L=Object.values(S.rec).filter(r=>r.kind!=='draw').sort((a,b)=>a.date<b.date?1:-1).map(r=>{const d=r.tix&&find(r.date),net=r.tix?(d?settle(r.tix,d).net:null):+r.win;if(net===null)wait+=r.cost;else{cost+=r.cost;got+=net}return{...r,net}})
+  $('lsum').innerHTML=L.length?`<div class="figs"><div class="key" style="grid-column:1/-1"><span class="big">${plus(got-cost)} บาท</span>${got<cost?'ขาดทุนสะสม':got>cost?'กำไรสะสม':'เท่าทุน'}จากงวดที่รู้ผลแล้ว</div><div>จ่ายไป<b>${baht(cost)}</b></div><div>ได้คืน<b>${baht(got)}</b></div><div>รอผล<b>${baht(wait)}</b></div></div>`:'<p>ยังไม่มีรายการ เพิ่มจากหน้าตรวจหวยหรือกรอกเองด้านล่าง</p>'
+  $('led').innerHTML=L.map(r=>`<li><span class="g"><b>${thai(r.date)}</b><br><span class="soft">${r.tix?r.tix.map(t=>esc(t.n)+(t.q>1?` ×${+t.q}`:'')).join(', '):'กรอกเอง'}</span></span><span>จ่าย ${baht(r.cost)}</span><span class="m">${r.net===null?'รอผล':plus(r.net-r.cost)}</span><button class="x" data-id="${esc(r.id)}" aria-label="ลบรายการ ${thai(r.date)}">×</button></li>`).join('')
+  $('where').textContent=cloud?'บันทึกไว้กับหน้านี้แล้ว เปิดจากเครื่องอื่นด้วยบัญชีเดิมก็เห็น':'ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์จะหาย ควรคัดลอกข้อความสำรองเก็บไว้'
+}
+const num=(id,lo,hi)=>Math.min(hi,Math.max(lo,+$(id).value||lo))
+// จำนวนครั้งที่ถูก: Poisson ใกล้เคียงมากเพราะโอกาสต่อใบไม่เกิน 1%
+const pois=l=>{if(l>30){const u=Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());return Math.max(0,Math.round(l+u*Math.sqrt(l)))}let k=0,p=Math.random();const e=Math.exp(-l);while(p>e){k++;p*=Math.random()}return k}
+const EV=PRIZES.reduce((a,p)=>a+p.pay*p.hits/M,0)*(1-TAX)
+const pct=x=>x>=.9995?'เกือบ 100%':x>=.99?(x*100).toFixed(1)+'%':x>=.1?(x*100).toFixed(0)+'%':x>=.001?(x*100).toFixed(2)+'%':(x*100).toFixed(4)+'%'
+function renderOdds(){
+  const n=Math.round(num('o-n',1,1000)),p=num('o-p',1,1e6),y=num('o-y',1,60),N=n*24*y,cost=N*p,back=N*EV
+  $('okey').innerHTML=`โดยเฉลี่ยใน ${y} ปี จะ${back<cost?'เสีย':'ได้กำไร'}<span class="big">${baht(Math.abs(cost-back))} บาท</span>จ่าย ${baht(cost)} บาท ได้คืนเฉลี่ย ${baht(back)} บาท หรือ ${(EV/p*100).toFixed(1)} บาทต่อทุก 100 บาท`
+  $('ofig').innerHTML=[['ถูกอย่างน้อย 1 รางวัลในหนึ่งงวด',pct(1-(1-ANY)**n)],[`ถูกอย่างน้อย 1 รางวัลใน ${y} ปี`,pct(1-(1-ANY)**N)],[`ถูกรางวัลที่ 1 สักครั้งใน ${y} ปี`,pct(1-(1-1/M)**N)]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')
+  const res=Array.from({length:1000},()=>PRIZES.reduce((a,z)=>a+z.pay*pois(N*z.hits/M),0)*(1-TAX)-cost).sort((a,b)=>a-b)
+  const lose=x=>-x/cost,B=[['ได้กำไร',r=>r>0],['เสียไม่เกินครึ่ง',r=>r<=0&&lose(r)<=.5],['เสียเกินครึ่ง',r=>lose(r)>.5&&lose(r)<1],['เสียทั้งหมด',r=>lose(r)>=1]]
+  $('sim').innerHTML=B.map(([t,f],i)=>{const c=res.filter(f).length;return`<li><span>${t}</span><i class="${i?'dim':''}" style="width:${c/10}%"></i><b>${c} คน</b></li>`}).join('')
+  $('simt').textContent=`คนที่อยู่ตรงกลางพอดี${res[500]<0?'เสีย':'ได้'} ${baht(Math.abs(res[500]))} บาท`
+}
+let sel=null
+function renderStats(){
+  const all=draws().filter(d=>d.b2),r=+$('s-r').value,D=r?all.slice(0,r):all,has=D.length>0
+  $('sbody').hidden=!has;$('snone').hidden=has;$('sh').textContent=has?`เลขท้าย 2 ตัวใน ${D.length} งวด`:'เลขท้าย 2 ตัวที่เคยออก'
+  const q=$('s-q').value.replace(/\D/g,''),ds=draws(),out=[]
+  if([2,3,6].includes(q.length))for(const d of ds){const t=q.length===2?(d.b2===q?['ท้าย 2 ตัว']:[]):q.length===3?[d.f3?.includes(q)&&'หน้า 3 ตัว',d.b3?.includes(q)&&'ท้าย 3 ตัว'].filter(Boolean):PRIZES.slice(0,6).filter(p=>check(q,d).includes(p)).map(p=>p.name);if(t.length)out.push(`<li>${thai(d.d,'short')} ${t.join(', ')}</li>`)}
+  $('s-a').innerHTML=[2,3,6].includes(q.length)?`<p style="font-weight:600;margin-bottom:8px">${esc(q)} ${out.length?`เคยออก ${out.length} งวด จาก ${ds.length} งวดที่มีข้อมูล`:`ไม่เคยออกใน ${ds.length} งวดที่มีข้อมูล`}${q.length===6?` (รางวัลที่ 2–5 มีข้อมูลเฉพาะ ${ds.filter(d=>d.p5).length} งวด)`:''}</p><ul class="tags">${out.slice(0,60).join('')}</ul>`:''
+  if(!has)return
+  const c=Array(100).fill(0);D.forEach(d=>c[+d.b2]++);const mx=Math.max(...c),e=D.length/100,two=i=>String(i).padStart(2,'0')
+  if(sel===null)sel=c.indexOf(mx)
+  $('heat').innerHTML=c.map((v,i)=>`<button data-n="${i}" class="${v/mx>.55?'hi':''}" style="--p:${Math.round(v/mx*100)}%" aria-pressed="${i===sel}" title="${two(i)} ออก ${v} ครั้ง" aria-label="${two(i)} ออก ${v} ครั้ง">${two(i)}</button>`).join('')
+  const at=D.filter(d=>+d.b2===sel);$('pick').textContent=`${two(sel)} ออก ${at.length} ครั้ง${at.length?': '+at.slice(0,12).map(d=>thai(d.d,'short')).join(', '):''}`
+  $('most').innerHTML=c.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).filter(a=>a[0]).slice(0,8).map(([v,i])=>`<li><b style="text-align:left">${two(i)}</b><i style="width:${v/mx*100}%"></i><b>${v} ครั้ง</b></li>`).join('')
+  const x=c.reduce((a,v)=>a+(v-e)**2/e,0),z=((x/99)**(1/3)-(1-2/891))/Math.sqrt(2/891)
+  $('chi').textContent=e<5?`มี ${D.length} งวด ยังน้อยเกินไปที่จะบอกอะไรได้ ต้องมีราว 500 งวดขึ้นไป`:`ถ้าสุ่มล้วน ๆ แต่ละเลขควรออกราว ${e.toFixed(1)} ครั้ง แต่จะไม่เท่ากันเป๊ะ ความต่างที่เห็นใน ${D.length} งวดนี้ ${Math.abs(z)<1.96?'อยู่ในช่วงปกติของการสุ่ม':'มากหรือน้อยกว่าที่การสุ่มมักให้ แต่ก็ใช้บอกเลขงวดหน้าไม่ได้'}`
+}
+const TABS={check:renderCheck,ledger:renderLedger,odds:renderOdds,stats:renderStats}
+const tab=()=>{const h=location.hash.slice(1);return Object.hasOwn(TABS,h)?h:'check'}
+function render(){renderDraws();TABS[tab()]()}
+function route(){const t=tab();for(const k in TABS)$('p-'+k).hidden=k!==t;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render()}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)})
+
+function add(nums){for(const n of nums){const t=S.tix.find(t=>t.n===n);t?t.q++:S.tix.unshift({n,q:1})}keep();renderCheck()}
+$('num').addEventListener('input',e=>{const v=e.target.value,g=v.match(/\d{6}/g);if(g&&(v.length===6||/\D/.test(v)||v.length%6===0)){add(g);e.target.value='';if(g.length>1)toast(`เพิ่ม ${g.length} เลขแล้ว`)}else if(/\D/.test(v)&&v.length<=7)e.target.value=v.replace(/\D/g,'')})
+$('draw').onchange=e=>{S.draw=e.target.value;S.touched=true;keep();render()}
+$('date').onchange=e=>{if(!e.target.value)return;S.date=e.target.value;S.dated=S.touched=true;if(find(S.date))S.draw=S.date;keep();render()}
+$('price').value=S.price;$('price').oninput=e=>{S.price=Math.max(0,+e.target.value||0);keep();renderCheck()}
+$('tix').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,t=S.tix[i],k=b.dataset.q;if(k)t.q=Math.max(1,t.q+ +k);else{S.tix.splice(i,1);toast(`ลบ ${t.n} แล้ว`,()=>{S.tix.splice(i,0,t);keep();renderCheck()})}keep();renderCheck();if(k)document.querySelector(`#tix [data-i="${i}"][data-q="${k}"]`)?.focus()}
+$('clear').onclick=()=>{const old=S.tix;S.tix=[];keep();renderCheck();toast('ล้างรายการแล้ว',()=>{S.tix=old;keep();renderCheck()})}
+$('save').onclick=()=>{const date=curDate(),id='tix-'+date,old=S.rec[id],q=S.tix.reduce((a,t)=>a+t.q,0);put({id,kind:'tix',date,tix:S.tix.map(t=>({...t})),cost:q*S.price});toast(old?`แทนรายการเดิมของงวด ${thai(date)} แล้ว`:'บันทึกแล้ว',()=>old?put(old):drop(id))}
+$('mf').onsubmit=e=>{e.preventDefault();const v=(k,n)=>$('m-'+k).value.trim().split(/[\s,]+/).filter(Boolean).map(x=>{if(!new RegExp(`^\\d{${n}}$`).test(x))throw`“${x}” ต้องเป็นตัวเลข ${n} หลัก`;return x})
+  try{const date=$('m-date').value,d={d:date};const one=(k,n)=>{const a=v(k,n);if(a.length>1)throw'รางวัลที่ 1 และเลขท้าย 2 ตัว ใส่ได้ช่องละ 1 เลข';if(a[0])d[k]=a[0]};one('p1',6);one('b2',2);for(const[k,n]of[['f3',3],['b3',3],['p2',6],['p3',6],['p4',6],['p5',6]]){const a=v(k,n);if(a.length)d[k]=a}
+    if(Object.keys(d).length<2)throw'ใส่ผลรางวัลอย่างน้อยหนึ่งช่อง';$('m-err').textContent='';S.draw=date;S.touched=true;put({id:'draw-'+date,kind:'draw',date,draw:{...find(date),...d}});e.target.reset();$('manual').open=false;toast('บันทึกผลรางวัลแล้ว')}catch(x){if(typeof x!=='string')throw x;$('m-err').textContent=x}}
+$('manual').ontoggle=()=>{$('m-date').value||=curDate()}
+$('l-date').value=local()
+$('lf').onsubmit=e=>{e.preventDefault();put({id:'man-'+Date.now().toString(36),kind:'man',date:$('l-date').value,cost:+$('l-cost').value,win:+$('l-win').value||0});$('l-cost').value='';$('l-win').value='0';toast('เพิ่มแล้ว')}
+$('led').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=S.rec[b.dataset.id];drop(r.id);toast('ลบรายการแล้ว',()=>put(r))}
+$('exp').onclick=async()=>{$('bak').value=JSON.stringify(Object.values(S.rec).map(({synced,...r})=>r));try{await navigator.clipboard.writeText($('bak').value);toast('คัดลอกแล้ว')}catch{$('bak').select();toast('เลือกข้อความไว้ให้แล้ว กดคัดลอกได้เลย')}}
+const okRec=r=>r&&/^(tix|man|draw)-[\w-]+$/.test(r.id)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&(r.kind==='draw'?r.draw?.d===r.date:isFinite(r.cost)&&(r.kind==='man'||Array.isArray(r.tix)&&r.tix.every(t=>/^\d{6}$/.test(t.n)&&t.q>0)))
+$('imp').onclick=()=>{try{const a=JSON.parse($('bak').value).filter(okRec);if(!a.length)throw 0;for(const r of a){S.rec[r.id]={...r,synced:false};push(r.id)}keep();render();toast(`นำเข้า ${a.length} รายการแล้ว`)}catch{toast('ข้อความนี้ไม่ใช่ข้อมูลสำรองของแอปนี้')}}
+for(const i of['o-n','o-p','o-y'])$(i).oninput=renderOdds
+$('again').onclick=renderOdds;$('s-r').onchange=()=>{sel=null;renderStats()};$('s-q').oninput=renderStats
+$('heat').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.n;renderStats();document.querySelector(`#heat [data-n="${sel}"]`).focus()}}
+$('otab').innerHTML=PRIZES.map(p=>`<tr><td>${p.name}</td><td>${baht(p.pay)}</td><td>${baht(M/p.hits)}</td></tr>`).join('')
+
+route()
+fetch('draws.json').then(r=>r.json()).then(a=>{base=a;render()}).catch(()=>{})
+// บนหน้า claude.ai เก็บสมุดบัญชีไว้กับบัญชีผู้ใช้ ที่อื่นใช้ localStorage
+;(async()=>{const user=await window.claude?.use?.('user'),db=user&&await window.claude.use('db');if(!db)return
+  const col=db.collection('data/users/'+await user.id())
+  col.onSnapshot(s=>{if(s.metadata?.fromCache)return;const first=!cloud;cloud=col;const m={};for(const d of s.docs){const r=d.data();if(okRec(r))m[r.id]={...r,synced:true}}
+    for(const r of Object.values(S.rec))if(!r.synced)m[r.id]=r;S.rec=m;keep();if(first)for(const r of Object.values(m))if(!r.synced)push(r.id);render()},()=>{})})().catch(()=>{})
+}
+</script>
+</body>
+</html>
