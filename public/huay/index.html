@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>คำนวณหวย</title>
-<meta name="claude:search" content="A Thai government lottery calculator (สลากกินแบ่งรัฐบาล, ตรวจหวย). Type 6-digit ticket numbers to check them against a draw, keep a ledger of spending and winnings, work out the odds and expected loss, and see how often past numbers came up. It does not predict numbers. Pink ticket-paper look with four tabs, in Thai.">
+<meta name="claude:search" content="A Thai government lottery calculator (สลากกินแบ่งรัฐบาล, ตรวจหวย). Type 6-digit ticket numbers to check them against a draw, keep a ledger of spending and winnings, work out the odds and expected loss, see how often past numbers came up, and compare the lucky numbers that Thai tipsters publish, with a score of how often each was right. It does not predict numbers. Pink ticket-paper look with five tabs, in Thai.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6b3c6">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap">
@@ -57,6 +57,9 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 .heat button{border-radius:3px;padding:0;min-height:44px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in oklab,var(--hot) var(--p),var(--bg));box-shadow:inset 0 0 0 1px var(--line)}
 .heat button.hi{color:var(--on)}.heat button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px;z-index:1}
 .tags{display:flex;flex-wrap:wrap;gap:8px}.tags li{border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+.balls{display:flex;flex-wrap:wrap;gap:12px 14px}.balls li{text-align:center;font-size:14px}.balls b{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--paper);font:700 30px/1 Kanit,sans-serif;margin-bottom:4px;box-shadow:inset 0 -5px 0 #3a0f2b1f}
+#t-src li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:12em minmax(0,1fr) 44px;gap:4px 16px;align-items:start}#t-src a{color:inherit;font-weight:700}#t-src p{display:flex;flex-wrap:wrap;gap:2px 12px;max-width:none;font-variant-numeric:tabular-nums}
+@media(max-width:560px){#t-src li{grid-template-columns:minmax(0,1fr) 44px}#t-src li>div{grid-area:2/1/auto/3}}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 details summary::before{content:'+';font-size:22px;width:1.1em}details[open] summary::before{content:'−'}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:24px;padding:4px 8px 4px 20px;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);min-height:48px;z-index:5}
@@ -67,7 +70,7 @@ details summary::before{content:'+';font-size:22px;width:1.1em}details[open] sum
 </head>
 <body>
 <header class="band"><div class="in top"><h1>คำนวณหวย</h1>
-<nav aria-label="หมวด"><a href="#check">ตรวจหวย</a><a href="#ledger">สมุดบัญชี</a><a href="#odds">ความคุ้มค่า</a><a href="#stats">สถิติ</a></nav></div></header>
+<nav aria-label="หมวด"><a href="#check">ตรวจหวย</a><a href="#ledger">สมุดบัญชี</a><a href="#odds">ความคุ้มค่า</a><a href="#stats">สถิติ</a><a href="#tips">เลขเด็ด</a></nav></div></header>
 <main>
 <section id="p-check">
   <div class="band"><div class="in hero grid two">
@@ -119,6 +122,14 @@ details summary::before{content:'+';font-size:22px;width:1.1em}details[open] sum
   <div class="grid two"><div><h3>ออกบ่อยที่สุด</h3><ul class="bars" id="most"></ul></div><div><h3>เทียบกับการสุ่ม</h3><p id="chi" style="margin-top:8px"></p></div></div></div>
   <div class="in pad" id="snone"><h3>ยังไม่มีผลรางวัลย้อนหลัง</h3><p>เพิ่มได้ที่ “ใส่ผลรางวัลเอง” ในหน้าตรวจหวย</p></div>
 </section>
+<section id="p-tips" hidden>
+  <div class="band"><div class="in hero grid two"><div class="grid" style="align-content:start;gap:16px"><h2 id="t-h">เลขเด็ด</h2><ul class="balls" id="t-top"></ul><label for="t-d" style="max-width:260px">งวด<select id="t-d"></select></label></div><div class="key" id="t-key" style="align-self:start"></div></div></div>
+  <div class="in pad grid" style="gap:36px">
+    <div><h3 id="t-n"></h3><p class="soft">คัดจากข่าวที่เปิดเผย ไม่ครบทุกสำนัก กดชื่อเพื่อดูต้นฉบับ</p><ul id="t-src"></ul></div>
+    <div><h3>ใครแม่นกว่าเดาสุ่ม</h3><p class="soft" id="t-sn"></p><div id="t-score"></div></div>
+    <details><summary>เพิ่มสำนักเอง</summary><form id="tf" class="grid" style="gap:14px;padding-top:8px"><div class="row"><label for="t-name">ชื่อสำนัก<input id="t-name" maxlength="60" required autocomplete="off"></label><label for="t-date">งวดวันที่<input id="t-date" type="date" required></label></div><div class="row"><label for="t-two">เลข 2 ตัว<input id="t-two" autocomplete="off" placeholder="เช่น 12 34"></label><label for="t-three">เลข 3 ตัว<input id="t-three" autocomplete="off"></label></div><p id="t-err" role="alert" style="font-weight:600"></p><div><button>เพิ่มสำนักนี้</button></div></form></details>
+  </div>
+</section>
 </main>
 <div id="toast" role="status" hidden><span></span><button id="undo">เลิกทำ</button></div>
 <script>
@@ -145,7 +156,7 @@ const missing=d=>[['p1','รางวัลที่ 1',1],['p2','รางว�
 const KEY='huay-v1';let S={tix:[],price:80,draw:'',date:'',rec:{}}
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
-let base=[],cloud=null
+let base=[],tips=[],cloud=null
 const draws=()=>{const m=new Map(base.map(d=>[d.d,d]));for(const r of Object.values(S.rec))if(r.kind==='draw')m.set(r.date,r.draw);return[...m.values()].sort((a,b)=>a.d<b.d?1:-1)}
 const find=d=>draws().find(x=>x.d===d)
 function put(r){S.rec[r.id]={...r,synced:false};keep();push(r.id);render()}
@@ -173,7 +184,7 @@ function renderCheck(){
 }
 function renderLedger(){
   let cost=0,got=0,wait=0
-  const L=Object.values(S.rec).filter(r=>r.kind!=='draw').sort((a,b)=>a.date<b.date?1:-1).map(r=>{const d=r.tix&&find(r.date),net=r.tix?(d?settle(r.tix,d).net:null):+r.win;if(net===null)wait+=r.cost;else{cost+=r.cost;got+=net}return{...r,net}})
+  const L=Object.values(S.rec).filter(r=>r.kind==='tix'||r.kind==='man').sort((a,b)=>a.date<b.date?1:-1).map(r=>{const d=r.tix&&find(r.date),net=r.tix?(d?settle(r.tix,d).net:null):+r.win;if(net===null)wait+=r.cost;else{cost+=r.cost;got+=net}return{...r,net}})
   $('lsum').innerHTML=L.length?`<div class="figs"><div class="key" style="grid-column:1/-1"><span class="big">${plus(got-cost)} บาท</span>${got<cost?'ขาดทุนสะสม':got>cost?'กำไรสะสม':'เท่าทุน'}จากงวดที่รู้ผลแล้ว</div><div>จ่ายไป<b>${baht(cost)}</b></div><div>ได้คืน<b>${baht(got)}</b></div><div>รอผล<b>${baht(wait)}</b></div></div>`:'<p>ยังไม่มีรายการ เพิ่มจากหน้าตรวจหวยหรือกรอกเองด้านล่าง</p>'
   $('led').innerHTML=L.map(r=>`<li><span class="g"><b>${thai(r.date)}</b><br><span class="soft">${r.tix?r.tix.map(t=>esc(t.n)+(t.q>1?` ×${+t.q}`:'')).join(', '):'กรอกเอง'}</span></span><span>จ่าย ${baht(r.cost)}</span><span class="m">${r.net===null?'รอผล':plus(r.net-r.cost)}</span><button class="x" data-id="${esc(r.id)}" aria-label="ลบรายการ ${thai(r.date)}">×</button></li>`).join('')
   $('where').textContent=cloud?'บันทึกไว้กับหน้านี้แล้ว เปิดจากเครื่องอื่นด้วยบัญชีเดิมก็เห็น':'ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์จะหาย ควรคัดลอกข้อความสำรองเก็บไว้'
@@ -208,7 +219,29 @@ function renderStats(){
   const x=c.reduce((a,v)=>a+(v-e)**2/e,0),z=((x/99)**(1/3)-(1-2/891))/Math.sqrt(2/891)
   $('chi').textContent=e<5?`มี ${D.length} งวด ยังน้อยเกินไปที่จะบอกอะไรได้ ต้องมีราว 500 งวดขึ้นไป`:`ถ้าสุ่มล้วน ๆ แต่ละเลขควรออกราว ${e.toFixed(1)} ครั้ง แต่จะไม่เท่ากันเป๊ะ ความต่างที่เห็นใน ${D.length} งวดนี้ ${Math.abs(z)<1.96?'อยู่ในช่วงปกติของการสุ่ม':'มากหรือน้อยกว่าที่การสุ่มมักให้ แต่ก็ใช้บอกเลขงวดหน้าไม่ได้'}`
 }
-const TABS={check:renderCheck,ledger:renderLedger,odds:renderOdds,stats:renderStats}
+const allTips=()=>[...tips,...Object.values(S.rec).filter(r=>r.kind==='tip').map(r=>({...r,d:r.date,one:[],note:'เพิ่มเอง'}))]
+const hit2=(t,d)=>t.two.filter(n=>n===d.b2),hit3=(t,d)=>t.three.filter(n=>d.f3?.includes(n)||d.b3?.includes(n))
+let tipDraw=''
+function renderTips(){
+  const all=allTips(),days=[...new Set(all.map(t=>t.d))].sort().reverse();if(!days.length)return
+  if(!days.includes(tipDraw))tipDraw=days[0]
+  $('t-d').innerHTML=days.map(d=>`<option value="${esc(d)}">${thai(d)}</option>`).join('');$('t-d').value=tipDraw;$('t-date').value||=nextDraw()
+  const L=all.filter(t=>t.d===tipDraw),d=find(tipDraw),c={};L.forEach(t=>new Set(t.two).forEach(n=>c[n]=(c[n]||0)+1))
+  const rank=Object.entries(c).sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)),cover=rank.length,cut=rank.filter(x=>x[1]>=3),top=(cut.length?cut:rank).slice(0,15)
+  $('t-h').textContent=`เลขที่หลายสำนักให้ตรงกัน`
+  $('t-top').innerHTML=top.map(([n,k])=>`<li><b${d?.b2===n?' style="background:var(--sun);color:#3a0f2b"':''}>${esc(n)}</b>${k} สำนัก</li>`).join('')||'<li>ยังไม่มีเลข 2 ตัว</li>'
+  $('t-key').innerHTML=d?.b2?`เลขท้าย 2 ตัวที่ออก<span class="big">${esc(d.b2)}</span>${c[d.b2]?`${c[d.b2]} สำนักให้เลขนี้ไว้`:'ไม่มีสำนักไหนในรายการให้เลขนี้'} ทุกสำนักรวมกันบอกไว้ ${cover} เลขจาก 100`
+    :`ทุกสำนักรวมกันบอกไว้<span class="big">${cover} เลขจาก 100</span>จึงมีโอกาสราว ${cover}% ที่จะมีสักสำนัก “ถูก” ได้เองโดยบังเอิญ<br><b>เลขยอดนิยมไม่ได้มีโอกาสออกมากกว่าเลขอื่น</b> ทุกเลขมีโอกาส 1 ใน 100 เท่ากัน`
+  $('t-n').textContent=`${L.length} สำนัก งวด ${thai(tipDraw)}`
+  const chip=(a,h)=>a.map(n=>h.includes(n)?`<span class="win" style="margin:0">${esc(n)}</span>`:`<span>${esc(n)}</span>`).join('')
+  $('t-src').innerHTML=L.map(t=>`<li>${/^https:\/\//.test(t.url||'')?`<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>`:`<b>${esc(t.name)}</b>`}<div>${[['2 ตัว',t.two,d?hit2(t,d):[]],['3 ตัว',t.three,d?hit3(t,d):[]],['เลขโดด',t.one||[],[]]].filter(x=>x[1].length).map(([k,a,h])=>`<p><span class="soft">${k}</span>${chip(a,h)}</p>`).join('')}${t.note?`<span class="soft">${esc(t.note)}</span>`:''}</div>${t.id?`<button class="x" data-id="${esc(t.id)}" aria-label="ลบ ${esc(t.name)}">×</button>`:''}</li>`).join('')
+  // คะแนน: นับเฉพาะงวดที่ออกแล้ว เทียบกับจำนวนครั้งที่ควรถูกถ้าสุ่มเลขจำนวนเท่ากัน
+  const m={};for(const t of all){const r=find(t.d);if(!r?.b2||!t.two.length)continue;const x=m[t.name]||={n:0,w:0,e:0,v:0},p=new Set(t.two).size/100;x.n++;x.w+=hit2(t,r).length?1:0;x.e+=p;x.v+=p*(1-p)}
+  const R=Object.entries(m).sort((a,b)=>(b[1].w-b[1].e)-(a[1].w-a[1].e)),wait=days.filter(x=>!find(x)?.b2)
+  $('t-sn').textContent=R.length?'นับเลขท้าย 2 ตัว ยิ่งให้หลายเลขก็ยิ่งมีโอกาสถูกเอง จึงต้องเทียบกับการเดาสุ่มจำนวนเลขเท่ากัน':`ยังไม่มีคะแนน เริ่มนับเมื่อผลงวด ${thai(wait.at(-1))} เข้าแอป`
+  $('t-score').innerHTML=R.length?`<table><thead><tr><th>สำนัก</th><th>ถูก</th><th>เดาสุ่มควรถูก</th><th>สรุป</th></tr></thead><tbody>${R.map(([n,x])=>`<tr><td>${esc(n)}</td><td>${x.w}/${x.n} งวด</td><td>${x.e.toFixed(2)}</td><td>${x.n<20?'ข้อมูลยังน้อย':x.w-x.e>3*Math.sqrt(x.v)?'ดีกว่าสุ่ม':'ไม่ต่างจากสุ่ม'}</td></tr>`).join('')}</tbody></table>`:''
+}
+const TABS={check:renderCheck,ledger:renderLedger,odds:renderOdds,stats:renderStats,tips:renderTips}
 const tab=()=>{const h=location.hash.slice(1);return Object.hasOwn(TABS,h)?h:'check'}
 function render(){renderDraws();TABS[tab()]()}
 function route(){const t=tab();for(const k in TABS)$('p-'+k).hidden=k!==t;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render()}
@@ -230,8 +263,12 @@ $('l-date').value=local()
 $('lf').onsubmit=e=>{e.preventDefault();put({id:'man-'+Date.now().toString(36),kind:'man',date:$('l-date').value,cost:+$('l-cost').value,win:+$('l-win').value||0});$('l-cost').value='';$('l-win').value='0';toast('เพิ่มแล้ว')}
 $('led').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=S.rec[b.dataset.id];drop(r.id);toast('ลบรายการแล้ว',()=>put(r))}
 $('exp').onclick=async()=>{$('bak').value=JSON.stringify(Object.values(S.rec).map(({synced,...r})=>r));try{await navigator.clipboard.writeText($('bak').value);toast('คัดลอกแล้ว')}catch{$('bak').select();toast('เลือกข้อความไว้ให้แล้ว กดคัดลอกได้เลย')}}
-const okRec=r=>r&&/^(tix|man|draw)-[\w-]+$/.test(r.id)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&(r.kind==='draw'?r.draw?.d===r.date:isFinite(r.cost)&&(r.kind==='man'||Array.isArray(r.tix)&&r.tix.every(t=>/^\d{6}$/.test(t.n)&&t.q>0)))
+const okRec=r=>r&&/^(tix|man|draw|tip)-[\w-]+$/.test(r.id)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&(r.kind==='draw'?r.draw?.d===r.date:r.kind==='tip'?typeof r.name==='string'&&[r.two,r.three].every(Array.isArray):isFinite(r.cost)&&(r.kind==='man'||Array.isArray(r.tix)&&r.tix.every(t=>/^\d{6}$/.test(t.n)&&t.q>0)))
 $('imp').onclick=()=>{try{const a=JSON.parse($('bak').value).filter(okRec);if(!a.length)throw 0;for(const r of a){S.rec[r.id]={...r,synced:false};push(r.id)}keep();render();toast(`นำเข้า ${a.length} รายการแล้ว`)}catch{toast('ข้อความนี้ไม่ใช่ข้อมูลสำรองของแอปนี้')}}
+$('t-d').onchange=e=>{tipDraw=e.target.value;renderTips()}
+$('t-src').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=S.rec[b.dataset.id];drop(r.id);toast('ลบสำนักแล้ว',()=>put(r))}
+$('tf').onsubmit=e=>{e.preventDefault();const v=(k,n)=>[...new Set($(k).value.trim().split(/[\s,\-–]+/).filter(Boolean))].map(x=>{if(!new RegExp(`^\\d{${n}}$`).test(x))throw`“${x}” ต้องเป็นตัวเลข ${n} หลัก`;return x})
+  try{const two=v('t-two',2),three=v('t-three',3),date=$('t-date').value,name=$('t-name').value.trim();if(!name)throw'ใส่ชื่อสำนัก';if(!two.length&&!three.length)throw'ใส่เลขอย่างน้อยหนึ่งชุด';$('t-err').textContent='';tipDraw=date;put({id:'tip-'+Date.now().toString(36),kind:'tip',date,name,two,three});for(const k of['t-name','t-two','t-three'])$(k).value='';toast('เพิ่มสำนักแล้ว')}catch(x){if(typeof x!=='string')throw x;$('t-err').textContent=x}}
 for(const i of['o-n','o-p','o-y'])$(i).oninput=renderOdds
 $('again').onclick=renderOdds;$('s-r').onchange=()=>{sel=null;renderStats()};$('s-q').oninput=renderStats
 $('heat').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.n;renderStats();document.querySelector(`#heat [data-n="${sel}"]`).focus()}}
@@ -239,6 +276,7 @@ $('otab').innerHTML=PRIZES.map(p=>`<tr><td>${p.name}</td><td>${baht(p.pay)}</td>
 
 route()
 fetch('draws.json').then(r=>r.json()).then(a=>{base=a;render()}).catch(()=>{})
+fetch('tips.json').then(r=>r.json()).then(a=>{tips=a;if(tab()==='tips')render()}).catch(()=>{})
 // บนหน้า claude.ai เก็บสมุดบัญชีไว้กับบัญชีผู้ใช้ ที่อื่นใช้ localStorage
 ;(async()=>{const user=await window.claude?.use?.('user'),db=user&&await window.claude.use('db');if(!db)return
   const col=db.collection('data/users/'+await user.id())
